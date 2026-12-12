@@ -41,7 +41,39 @@ test("uiFor keeps written order, uses text areas for multi-line text and labels 
   assert.equal(ui.objective["ui:widget"], "textarea");
   assert.equal(ui.workstreams.items({ name: "Data" }, 0)["ui:title"], "Data");
   assert.equal(ui.workstreams.items({ name: "Data" }, 0).milestones.items({ title: "M" }, 0)["ui:title"], "M");
-  assert.equal(ui.tags.items("x", 0)["ui:label"], false);
+  assert.equal(ui.tags.items["ui:label"], false);
+});
+
+test("uiFor orders array items by the document as loaded, not by the item RJSF passes back", () => {
+  // As written (CUE declaration order); RJSF hands items back rebuilt in schema (alphabetical) order.
+  const loaded = { workstreams: [
+    { name: "Data", objective: "o", milestones: [{ title: "A", due: "2027-03-15", done: true, evidence: "v0.2" }, { title: "B" }] },
+    { name: "Writing", objective: "w", milestones: [{ title: "C", due: "2027-05-31" }], notes: [] },
+  ] };
+  const ui = uiFor(loaded);
+  const workstream = ui.workstreams.items({ milestones: [], name: "Writing", notes: [], objective: "w" }, 1);
+  assert.deepEqual(workstream["ui:order"], ["name", "objective", "milestones", "notes", "*"]);
+  assert.equal(workstream["ui:title"], "Writing");
+  const milestone = workstream.milestones.items({ done: false, due: "2027-05-31", title: "C" }, 0);
+  assert.deepEqual(milestone["ui:order"], ["title", "due", "done", "evidence", "*"]);
+  assert.equal(milestone["ui:title"], "C");
+});
+
+test("uiFor merges items whose optional fields differ, as long as they agree on shape", () => {
+  const ui = uiFor({ variables: [
+    { name: "a", label: "A", type: "string", definition: "d" },
+    { name: "b", label: "B", type: "numeric", definition: "d", unit: "km" },
+    { name: "c", label: "C", type: "category", definition: "d", categories: [{ code: 1, label: "Car" }] },
+  ] });
+  const variable = ui.variables.items({ categories: [], definition: "d", label: "A", name: "a", type: "string" }, 0);
+  assert.deepEqual(variable["ui:order"], ["name", "label", "type", "definition", "unit", "categories", "*"]);
+  assert.deepEqual(variable.categories.items({ label: "Car", code: 1 }, 0)["ui:order"], ["code", "label", "*"]);
+});
+
+test("uiFor gives differently shaped items (unions) labels only, and empty arrays labels too", () => {
+  const ui = uiFor({ blocks: [{ kind: "paragraph", text: "a" }, { kind: "table", rows: [] }], rows: [] });
+  assert.deepEqual(ui.blocks.items({ kind: "table", rows: [] }, 1), { "ui:title": "Table" });
+  assert.deepEqual(ui.rows.items({}, 0), { "ui:title": "Item 1" });
 });
 
 const findings: Finding[] = [

@@ -24,11 +24,16 @@ export declare function normalize(schema: Schema, defs?: Schema): Schema;
 /** A readable label for an array item: an override, else its declared title or name, else its position. */
 export declare function itemLabel(path: string, item: any, index: number, labels?: Labels): string;
 /**
- * RJSF UI hints from the document itself: field order as written (CUE's JSON
- * Schema export alphabetizes), text areas where text has line breaks, and
- * readable item labels. Arrays of differently shaped items (unions) get labels only.
+ * RJSF UI hints from the document itself: field order as written, text areas
+ * where text has line breaks, and readable item labels. Order comes from the
+ * document as loaded because CUE cannot hand it over: `cue def --out jsonschema`
+ * alphabetizes, `export` needs concrete values, and RJSF rebuilds every item
+ * in schema (alphabetical) order, so items are never ordered from their own keys.
+ * Every object at one path, across all array items, shares one order: the union
+ * of their keys, first seen first, so an item that omits an optional field still
+ * places it. Arrays of differently shaped items (unions) get labels only.
  */
-export declare function uiFor(data: unknown, labels?: Labels, path?: string): Schema;
+export declare function uiFor(data: unknown, labels?: Labels): Schema;
 /** Relative pointer of a finding under `prefix`, or undefined when it is elsewhere. */
 export declare function within(pointer: string, prefix?: string): string | undefined;
 /**

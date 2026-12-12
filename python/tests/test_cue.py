@@ -128,3 +128,13 @@ def test_fmt_formats_and_reports_syntax_errors():
     assert motif.fmt("a:   1\n") == "a: 1\n"
     with pytest.raises(motif.CueError):
         motif.fmt("a: {\n")
+
+
+def test_field_order_comes_from_the_document_not_the_schema(spec):
+    # CUE's JSON Schema export alphabetizes, so an editor orders fields as the
+    # document writes them. Export keeps a document's order when it agrees with the
+    # declaration; a document written in another order comes back alphabetical.
+    assert list(spec.schema("#Order")["$defs"]["Line"]["properties"]) == ["price", "quantity", "sku"]
+    assert list(spec.export("order", GOOD)["lines"][0]) == ["sku", "quantity", "price"]
+    shuffled = {"order": {**GOOD["order"], "lines": [{"price": 1, "sku": "ABC-1", "quantity": 1}]}}
+    assert list(spec.export("order", shuffled)["lines"][0]) == ["price", "quantity", "sku"]

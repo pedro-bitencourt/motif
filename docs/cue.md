@@ -29,9 +29,23 @@ The table lists what `cue def --out jsonschema` keeps and loses.
 | Defaults (`*x`) | Dropped | `export` fills them; the presentation form starts from the exported value |
 | Conditionals (`if done {evidence!: ...}`) | Dropped | CUE reports the missing field as a finding under it |
 | Rules (`#rules`, hidden fields) and `error()` messages | Dropped | Findings from `validate` |
-| Field order | Lost: alphabetical | The editor orders fields as the document writes them |
+| Field order | Lost: alphabetical | The editor orders every object, including array items, as the document writes them |
 | Comments | Become `description`, and can attach to the wrong node | Separate a file comment from a definition with a blank line |
 | Pattern constraints with named fields | Wrapped in `allOf: [{type: object}, {...}]`; a form then draws a "Key" box per named field | The editor merges such `allOf` parts |
 | A pattern constraint's fields on named properties | Dropped | Repeat the shape on each named field (`S & {...}`) |
 | A definition unified with more fields | `$ref` beside `properties`; forms draw only one | The editor merges the reference into the properties |
 | Partial vs complete | One notion of `required` | `validate(partial=True)` runs CUE with `-c=false` |
+
+## Where declaration order survives
+
+The editor wants fields in the order a definition declares them; the table
+records what CUE v0.18.0 offers, which is why the editor takes the order from
+the document instead.
+
+| Output | Declaration order | Usable for a form |
+| --- | --- | --- |
+| `cue def --out jsonschema` | Lost: properties sorted | No |
+| `cue def` / `cue eval` (CUE text) | Kept | Only by parsing CUE; nested definitions stay references |
+| `cue export --out json` of a definition | Fails: required fields are not concrete | No |
+| `cue export` of a document | Kept when the document's order agrees with the declaration; otherwise alphabetical | Only as a check |
+| `cue def --out openapi` | Kept, defaults too | No: fails on definitions whose rules need concrete values (`#rules`, `MinItems`) |

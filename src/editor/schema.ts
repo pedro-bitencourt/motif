@@ -74,35 +74,65 @@ export function itemLabel(path: string, item: any, index: number, labels: Labels
 }
 
 /**
- * RJSF UI hints from the document itself: field order as written (CUE's JSON
- * Schema export alphabetizes), text areas where text has line breaks, and
- * readable item labels. Arrays of differently shaped items (unions) get labels only.
+ * RJSF UI hints from the document itself: field order as written, text areas
+ * where text has line breaks, and readable item labels. Order comes from the
+ * document as loaded because CUE cannot hand it over: `cue def --out jsonschema`
+ * alphabetizes, `export` needs concrete values, and RJSF rebuilds every item
+ * in schema (alphabetical) order, so items are never ordered from their own keys.
+ * Every object at one path, across all array items, shares one order: the union
+ * of their keys, first seen first, so an item that omits an optional field still
+ * places it. Arrays of differently shaped items (unions) get labels only.
  */
-export function uiFor(data: unknown, labels: Labels = {}, path = ""): Schema {
+export function uiFor(data: unknown, labels: Labels = {}): Schema {
+  return labelled(hints(data), labels, "");
+}
+
+/** Static hints: an array's `items` merges the hints of every item. */
+function hints(data: unknown): Schema {
   if (Array.isArray(data)) {
-    const keys = data.map(d => new Set(object(d) ? Object.keys(d) : []));
-    const alike = keys.some(k => keys.every(o => [...o].every(x => k.has(x))));
-    const child = alike ? data.map(d => uiFor(d, labels, path)).reduce(mergeUi, {}) : {};
-    const primitive = data.length > 0 && data.every(d => !object(d) && !Array.isArray(d));
-    // Each item keeps its own written order; alike items also share the union of fields.
-    return {
-      items: (item: unknown, index: number) => {
-        if (primitive) return { ...child, "ui:label": false };
-        const own = uiFor(item, labels, path);
-        const order = [...new Set([...(own["ui:order"] ?? []), ...(child["ui:order"] ?? [])].filter(x => x !== "*")), "*"];
-        return { ...child, ...own, "ui:order": order, "ui:title": itemLabel(path, item, index, labels) };
-      },
-    };
+    if (data.length > 0 && data.every(d => !object(d) && !Array.isArray(d))) return { items: { "ui:label": false } };
+    return { items: alike(data) ? data.map(hints).reduce(mergeUi, {}) : {} };
   }
   if (object(data)) {
     const ui: Schema = { "ui:order": [...Object.keys(data), "*"] };
     for (const [k, v] of Object.entries(data)) {
-      const u = uiFor(v, labels, path ? `${path}/${k}` : k);
+      const u = hints(v);
       if (Object.keys(u).length) ui[k] = u;
     }
     return ui;
   }
   return typeof data === "string" && data.includes("\n") ? { "ui:widget": "textarea" } : {};
+}
+
+const shape = (v: unknown) => Array.isArray(v) ? "array" : v === null ? "null" : typeof v;
+
+/**
+ * Items of one shape, whose hints can merge: no two give a field values of
+ * different shapes, and they do not differ in `kind` (the union discriminator).
+ * Items may omit optional fields.
+ */
+function alike(items: unknown[]): boolean {
+  const seen: Record<string, string> = {};
+  for (const item of items) {
+    if (!object(item)) return items.every(i => !object(i));
+    for (const [k, v] of Object.entries(item)) {
+      const s = k === "kind" ? `kind:${String(v)}` : shape(v);
+      if ((seen[k] ??= s) !== s) return false;
+    }
+  }
+  return true;
+}
+
+/** Turns each array's static `items` hints into a function that adds the item's label. */
+function labelled(ui: Schema, labels: Labels, path: string): Schema {
+  const out: Schema = {};
+  for (const [k, v] of Object.entries(ui)) {
+    if (k === "items" && object(v) && !("ui:label" in v)) {
+      const items = labelled(v, labels, path);
+      out.items = (item: unknown, index: number) => ({ ...items, "ui:title": itemLabel(path, item, index, labels) });
+    } else out[k] = object(v) && !k.startsWith("ui:") ? labelled(v, labels, path ? `${path}/${k}` : k) : v;
+  }
+  return out;
 }
 
 function mergeUi(a: Schema, b: Schema): Schema {

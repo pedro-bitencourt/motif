@@ -33,7 +33,7 @@ Markdown document gets Source and Preview and nothing else.
 
 | Tab | Shown when | What it does |
 | --- | --- | --- |
-| Content | `content` | RJSF + Mantine form from the JSON Schema; field order as written; failed findings under their fields |
+| Content | `content` | RJSF + Mantine form from the JSON Schema; field order as written, shared by every item of an array; failed findings under their fields |
 | Source | `source` | Plain-text editing |
 | Specification | `specification` | The effective specification, readable and raw CUE, derived and never edited; every rule and requirement with its status |
 | Context | `host.context` | What the document can see, read-only |
