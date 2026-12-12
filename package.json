@@ -1,6 +1,6 @@
 {
   "name": "motif",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "A small curated React library on Mantine, shared by Fieldbook and pedrOS",
   "private": true,
   "type": "module",
