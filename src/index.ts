@@ -1,3 +1,4 @@
+export { Facts, type Fact, type FactsProps } from "./Facts";
 export { Collection, type CollectionItem, type CollectionProps } from "./Collection";
 export {
   SchemaField, SchemaForm, defaultsOf,

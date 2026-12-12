@@ -37,4 +37,8 @@
   }
   .motif-collection-category:hover { color: var(--mantine-color-text); }
   .motif-collection-count { margin-inline-start: auto; font-weight: 400; }
+
+  .motif-facts { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg); margin: 0; }
+  .motif-facts dt { font-size: var(--mantine-font-size-xs); color: var(--mantine-color-dimmed); }
+  .motif-facts dd { margin: 0; overflow-wrap: anywhere; }
 }
