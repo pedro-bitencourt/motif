@@ -209,7 +209,7 @@ function Specification({ readable, cue, findings }: { readable?: string; cue?: s
       <Text fw={600} size="sm">Rules and requirements</Text>
       <Table className="motif-editor-findings">
         <Table.Tbody>{findings.map((f, i) => <Table.Tr key={i}>
-          <Table.Td><Badge color={STATUS[f.status].color} variant="light">{STATUS[f.status].label}</Badge></Table.Td>
+          <Table.Td style={{ width: 140 }}><Badge color={STATUS[f.status].color} variant="light" style={{ overflow: "visible" }}>{STATUS[f.status].label}</Badge></Table.Td>
           <Table.Td>{f.rule ? <Code>{f.rule}</Code> : f.pointer ? <Code>{f.pointer}</Code> : "document"}</Table.Td>
           <Table.Td>{f.message}{f.assessment !== undefined && f.assessment !== null &&
             <Text size="xs" c="dimmed">Assessment: {JSON.stringify(f.assessment)}</Text>}</Table.Td>
