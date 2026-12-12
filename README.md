@@ -32,7 +32,9 @@ Each addition follows these principles, and the three rules below.
 | No mandatory object model | There is no Spec class to inherit. Specifications, templates and ordinary objects stay independently usable values |
 
 CUE's semantics are authoritative and documented, not corrected:
-[docs/cue.md](docs/cue.md) lists the behaviours that matter.
+[docs/cue.md](docs/cue.md) lists the behaviours that matter. Where Motif
+may go over time, and the rules for getting there, is in
+[docs/direction.md](docs/direction.md).
 
 ## Three rules
 
