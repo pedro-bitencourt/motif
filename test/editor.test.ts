@@ -5,8 +5,10 @@ import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { MarkdownPreview } from "../src/editor/markdown.ts";
+import { getDefaultFormState } from "@rjsf/utils";
+import validator from "@rjsf/validator-ajv8";
 import {
-  difference, type Finding, itemLabel, normalize, place, summarize, tabsFor, uiFor, within,
+  attempt, difference, type Finding, formDefaults, isNewKey, itemLabel, normalize, ordered, place, summarize, tabsFor, uiFor, within,
 } from "../src/editor/schema.ts";
 
 test("normalize merges a pattern-constraint allOf so named fields are not free-form keys", () => {
@@ -124,4 +126,44 @@ test("the preview renders GitHub-flavoured tables and never raw HTML", () => {
   }));
   assert.match(html, /<table>[\s\S]*<th>Variable<\/th>[\s\S]*<td>km<\/td>/);
   assert.doesNotMatch(html, /<script|<b>/);
+});
+
+test("ordered gives a draft the loaded document's key order, so a save never re-sorts a file", () => {
+  const loaded = { title: "T", period: "P", workstreams: [{ name: "Data", objective: "o", milestones: [{ title: "A", due: "x", done: true }] }],
+    requirements: { "z.last": "Z", "a.first": "A" } };
+  // As RJSF hands it back: alphabetical, with a new milestone field and a new requirement.
+  const edited = { period: "P", requirements: { "a.first": "A", "b.new": "B", "z.last": "Z" }, title: "T2",
+    workstreams: [{ milestones: [{ done: false, evidence: "e", title: "A" }, { due: "y", title: "B" }], name: "Data", objective: "o" }] };
+  const out = ordered(edited, loaded) as any;
+  assert.deepEqual(Object.keys(out), ["title", "period", "workstreams", "requirements"]);
+  assert.deepEqual(Object.keys(out.workstreams[0]), ["name", "objective", "milestones"]);
+  assert.deepEqual(Object.keys(out.workstreams[0].milestones[0]), ["title", "done", "evidence"]);
+  assert.deepEqual(Object.keys(out.workstreams[0].milestones[1]), ["title", "due"]);
+  assert.deepEqual(Object.keys(out.requirements), ["z.last", "a.first", "b.new"]);
+  assert.deepEqual(out, edited);  // same value, only the order differs
+});
+
+test("form defaults never create an optional object the document lacks", () => {
+  const paragraph = { type: "object", required: ["kind", "text"], properties: { kind: { const: "paragraph" }, text: { type: "string" } } };
+  const schema = { type: "object", required: ["title"], properties: {
+    title: { type: "string" },
+    note: paragraph,                                                   // optional, with a constant
+    block: { anyOf: [paragraph, { type: "object", properties: { kind: { const: "table" } } }] }, // optional union
+    meta: { type: "object", required: ["inner"], properties: { inner: { type: "object" } } },    // optional, required child
+  } };
+  assert.deepEqual(getDefaultFormState(validator, schema as any, { title: "T" }, schema as any, false, formDefaults), { title: "T" });
+  // RJSF's own default invents all three, and CUE would then report false failures.
+  const legacy = getDefaultFormState(validator, schema as any, { title: "T" }, schema as any) as any;
+  assert.deepEqual(Object.keys(legacy).sort(), ["block", "meta", "note", "title"]);
+});
+
+test("only a newly added map entry has a renameable key", () => {
+  assert.ok(isNewKey("newKey") && isNewKey("newKey-2"));
+  assert.ok(!isNewKey("corridors.limitations") && !isNewKey("newKeyring"));
+});
+
+test("attempt turns a throwing or rejecting host into a message", async () => {
+  assert.deepEqual(await attempt(async () => 1), { ok: true, value: 1 });
+  assert.deepEqual(await attempt(() => Promise.reject(new Error("HTTP 500"))), { ok: false, error: "HTTP 500" });
+  assert.deepEqual(await attempt(() => { throw "offline"; }), { ok: false, error: "offline" });
 });

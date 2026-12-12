@@ -9,7 +9,8 @@
       {"name": "commute_km", "label": "Commute distance", "type": "numeric", "definition": "Self-reported one-way distance from home to the main workplace.", "unit": "km"},
       {"name": "mode", "label": "Main mode", "type": "category", "definition": "Mode used for the longest leg of the usual commute.", "categories": [{"code": 1, "label": "Car"}, {"code": 2, "label": "Transit"}, {"code": 3, "label": "Bicycle"}, {"code": 4, "label": "Walk"}]},
       {"name": "interview_date", "label": "Interview date", "type": "date", "definition": "Date the interview was completed."}
-    ]
+    ],
+    "requirements": {"codebook.limitations": "Every variable states its known limitation."}
   },
   "personal": {}
 }

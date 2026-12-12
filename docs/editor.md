@@ -52,6 +52,17 @@ differently.
 | `not_evaluated` | A rule a failure blocked, or an incomplete document | Specification tab under Rules, header count, and a notice that validation may be incomplete |
 | `not_evaluated` with `requirement: true` | A plain-English requirement: never evaluated by design, assessed outside Motif | Specification tab under Requirements, and its own header count; never raises the incomplete notice |
 
+## What the form guarantees
+
+The form sits between RJSF and the host; the table lists what a host can rely on.
+
+| Guarantee | How |
+| --- | --- |
+| A draft keeps the document's key order | RJSF returns edits in schema (alphabetical) order; `ordered(value, loaded)` restores the loaded document's order, shared across array items, before the host sees a draft. One save never re-sorts a file |
+| No invented optional objects | RJSF fills defaults with `emptyObjectFields: "populateRequiredDefaults"`, so an absent optional object (one with a constant such as a union's `kind`, or a required child) stays absent until the person adds it |
+| Map entries show their key as a label | An entry of an open map (`additionalProperties`, a pattern constraint such as requirements) is labelled by its key, with a remove button; only an entry just added gets a box to name it |
+| A failing host is visible | A `load` that throws or rejects replaces the editor with an error; a failing `check`, `render`, `save` or `context` shows a dismissible error above the tabs. Nothing hangs |
+
 RJSF never validates (`noValidate`): CUE is the only judge. RJSF uses Ajv's
 draft 2020-12 class because CUE exports that draft.
 

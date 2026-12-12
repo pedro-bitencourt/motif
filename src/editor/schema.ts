@@ -146,6 +146,57 @@ function mergeUi(a: Schema, b: Schema): Schema {
   return out;
 }
 
+/** Field order as a document writes it, by path without indices; every object at a path, across array items, shares one. */
+function orders(data: unknown, path = "", out: Record<string, string[]> = {}): Record<string, string[]> {
+  if (Array.isArray(data)) for (const item of data) orders(item, path, out);
+  else if (object(data)) {
+    const keys = out[path] ??= [];
+    for (const [k, v] of Object.entries(data)) {
+      if (!keys.includes(k)) keys.push(k);
+      orders(v, path ? `${path}/${k}` : k, out);
+    }
+  }
+  return out;
+}
+
+/**
+ * `value` with every object's keys in the order `loaded` writes them; keys it
+ * lacks follow in their own order. RJSF hands edits back in schema
+ * (alphabetical) order, so a draft is reordered before the host sees it, and
+ * one save never re-sorts a file.
+ */
+export function ordered(value: unknown, loaded: unknown): unknown {
+  const order = orders(loaded);
+  const walk = (v: unknown, path: string): unknown => {
+    if (Array.isArray(v)) return v.map(item => walk(item, path));
+    if (!object(v)) return v;
+    const written = order[path] ?? [];
+    const keys = [...written.filter(k => k in v), ...Object.keys(v).filter(k => !written.includes(k))];
+    return Object.fromEntries(keys.map(k => [k, walk(v[k], path ? `${path}/${k}` : k)]));
+  };
+  return walk(value, "");
+}
+
+/**
+ * How RJSF fills defaults: an absent optional object stays absent. RJSF's own
+ * default creates one for an optional field whose shape has a constant (a union
+ * discriminator such as `kind`) or a required child, so a valid document would
+ * open with an invented `{kind: "paragraph"}` that CUE then rejects.
+ */
+export const formDefaults = { emptyObjectFields: "populateRequiredDefaults" } as const;
+
+/** A key RJSF gives a newly added map entry ("newKey", "newKey-1"): the only keys the form lets one rename. */
+export const isNewKey = (key: string) => /^newKey(-\d+)?$/.test(key);
+
+/** Runs a host function, turning a throw or a rejection into a message, so the editor shows it instead of hanging. */
+export async function attempt<T>(run: () => Promise<T> | T): Promise<{ ok: true; value: T } | { ok: false; error: string }> {
+  try {
+    return { ok: true, value: await run() };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message || e.name : String(e) || "unknown error" };
+  }
+}
+
 /** Relative pointer of a finding under `prefix`, or undefined when it is elsewhere. */
 export function within(pointer: string, prefix = ""): string | undefined {
   if (pointer === prefix) return "";

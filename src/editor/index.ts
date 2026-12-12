@@ -5,6 +5,6 @@ export {
 } from "./UniversalEditor";
 export { MarkdownPreview, remarkPlugins } from "./markdown";
 export {
-  difference, itemLabel, normalize, place, summarize, tabsFor, uiFor,
+  attempt, difference, formDefaults, isNewKey, itemLabel, normalize, ordered, place, summarize, tabsFor, uiFor,
   type Finding, type Labels, type Status, type Summary, type Tab,
 } from "./schema";

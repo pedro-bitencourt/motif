@@ -36,6 +36,32 @@ export declare function itemLabel(path: string, item: any, index: number, labels
  * places it. Arrays of differently shaped items (unions) get labels only.
  */
 export declare function uiFor(data: unknown, labels?: Labels): Schema;
+/**
+ * `value` with every object's keys in the order `loaded` writes them; keys it
+ * lacks follow in their own order. RJSF hands edits back in schema
+ * (alphabetical) order, so a draft is reordered before the host sees it, and
+ * one save never re-sorts a file.
+ */
+export declare function ordered(value: unknown, loaded: unknown): unknown;
+/**
+ * How RJSF fills defaults: an absent optional object stays absent. RJSF's own
+ * default creates one for an optional field whose shape has a constant (a union
+ * discriminator such as `kind`) or a required child, so a valid document would
+ * open with an invented `{kind: "paragraph"}` that CUE then rejects.
+ */
+export declare const formDefaults: {
+    readonly emptyObjectFields: "populateRequiredDefaults";
+};
+/** A key RJSF gives a newly added map entry ("newKey", "newKey-1"): the only keys the form lets one rename. */
+export declare const isNewKey: (key: string) => boolean;
+/** Runs a host function, turning a throw or a rejection into a message, so the editor shows it instead of hanging. */
+export declare function attempt<T>(run: () => Promise<T> | T): Promise<{
+    ok: true;
+    value: T;
+} | {
+    ok: false;
+    error: string;
+}>;
 /** Relative pointer of a finding under `prefix`, or undefined when it is elsewhere. */
 export declare function within(pointer: string, prefix?: string): string | undefined;
 /**

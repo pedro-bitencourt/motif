@@ -58,3 +58,9 @@ export const Structured = () => <UniversalEditor host={structured} labels={{ ite
 export const PlainMarkdown = () => <UniversalEditor host={{
   load: async () => ({ title: "A note", source: "# A note\n\nOnly **Source** and **Preview**: nothing else is supplied.\n" }),
 }} />;
+
+// A host that fails: a rejected load replaces the editor with an error; a
+// rejected save shows above the tabs. Neither hangs.
+export const FailedLoad = () => <UniversalEditor host={{ load: () => Promise.reject(new Error("HTTP 503: the host is unavailable")) }} />;
+
+export const FailedSave = () => <UniversalEditor host={{ ...structured, save: () => Promise.reject(new Error("permission denied")) }} />;

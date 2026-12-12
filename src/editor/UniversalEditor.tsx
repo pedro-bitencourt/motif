@@ -3,17 +3,18 @@
 // and renders drafts (CUE behind a server, typically) and saves with its own
 // authority. Motif never persists anything.
 import {
-  Alert, Badge, Button, Code, Group, Paper, ScrollArea, SegmentedControl, Stack, Table, Tabs, Text, Textarea, Title,
+  Alert, Badge, Button, Code, Flex, Group, Paper, ScrollArea, SegmentedControl, Stack, Table, Tabs, Text, Textarea, TextInput, Title,
 } from "@mantine/core";
 import Form from "@rjsf/mantine";
-import type { RJSFSchema } from "@rjsf/utils";
+import { ADDITIONAL_PROPERTY_FLAG, buttonId, type RJSFSchema, type WrapIfAdditionalTemplateProps } from "@rjsf/utils";
 import { customizeValidator } from "@rjsf/validator-ajv8";
 import Ajv2020 from "ajv/dist/2020.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Facts } from "../Facts";
 import { MarkdownPreview } from "./markdown";
 import {
-  difference, type Finding, type Labels, normalize, place, type Status, summarize, type Tab, tabsFor, uiFor,
+  attempt, difference, type Finding, formDefaults, isNewKey, type Labels, normalize, ordered, place, type Status, summarize,
+  type Tab, tabsFor, uiFor,
 } from "./schema";
 
 /** What the host loads. Each part present adds its tab; nothing else is required. */
@@ -74,16 +75,29 @@ export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEdito
   const [context, setContext] = useState<Record<string, unknown>>();
   const [status, setStatus] = useState("");
   const [tab, setTab] = useState<string | null>(null);
+  // A host function that throws or rejects shows here, never as a silent hang.
+  const [loadError, setLoadError] = useState("");
+  const [hostError, setHostError] = useState("");
+  const [saving, setSaving] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
+  const call = async <T,>(what: string, run: () => Promise<T>, then: (value: T) => void) => {
+    const r = await attempt(run);
+    if (r.ok) then(r.value);
+    else setHostError(`${what} failed: ${r.error}`);
+    return r.ok;
+  };
+
   useEffect(() => {
-    host.load().then(d => {
+    attempt(host.load).then(r => {
+      if (!r.ok) return setLoadError(r.error);
+      const d = r.value;
       setDoc(d);
       setFindings(d.findings ?? []);
       setTab(tabsFor(d, host)[0] ?? null);
-      host.render?.({}).then(setPreview);
+      if (host.render) call("Rendering", () => host.render!({}), setPreview);
     });
-    host.context?.().then(setContext);
+    if (host.context) call("Loading the context", host.context, setContext);
   }, [host]);
 
   const edit = (change: Draft) => {
@@ -92,12 +106,21 @@ export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEdito
     setStatus("");
     clearTimeout(timer.current);
     timer.current = setTimeout(() => {
-      host.check?.(next).then(setFindings);
-      host.render?.(next).then(setPreview);
+      setHostError("");
+      if (host.check) call("Checking", () => host.check!(next), setFindings);
+      if (host.render) call("Rendering", () => host.render!(next), setPreview);
     }, debounce);
   };
-  const save = async () => setStatus((await host.save!(draft)) || "Saved");
+  const save = async () => {
+    setSaving(true);
+    setHostError("");
+    await call("Saving", () => host.save!(draft), r => setStatus(r || "Saved"));
+    setSaving(false);
+  };
 
+  if (loadError) return <Alert color="red" title="The document could not be loaded" className="motif-editor-error">
+    <Text size="sm">{loadError}</Text>
+  </Alert>;
   if (!doc) return <Text c="dimmed">Loading…</Text>;
   const tabs = tabsFor(doc, host);
   const content = draft.content ?? doc.content?.value;
@@ -115,9 +138,12 @@ export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEdito
         {summary.requirements > 0 && <Badge color="gray" variant="outline" title="Not evaluated: assessed outside Motif">
           {summary.requirements} {summary.requirements === 1 ? "requirement" : "requirements"}</Badge>}
         {status && <Text size="xs" c="dimmed">{status}</Text>}
-        {host.save && <Button size="xs" onClick={save}>Save</Button>}
+        {host.save && <Button size="xs" onClick={save} loading={saving}>Save</Button>}
       </Group>
     </Group>
+    {hostError && <Alert color="red" p="xs" className="motif-editor-error" withCloseButton onClose={() => setHostError("")}>
+      <Text size="sm">{hostError}</Text>
+    </Alert>}
     {summary.incomplete && <Alert color="yellow" p="xs" className="motif-editor-incomplete">
       <Text size="sm">Validation may be incomplete: {summary.not_evaluated} {summary.not_evaluated === 1 ? "item was" : "items were"} not
         evaluated, because a failure or a missing value keeps CUE from evaluating what depends on it. Fix it and check again.</Text>
@@ -173,10 +199,32 @@ function SchemaEditor({ schema, value, loaded, errors, labels, onChange }: {
   // Hints come from the document as loaded (field order as written), so the
   // layout stays put while the person edits; RJSF's own output is alphabetical.
   const ui = useMemo(() => uiFor(loaded, labels), [loaded, labels]);
+  // Edits go back in the loaded document's key order (RJSF returns schema order).
   return <Form schema={normalized} uiSchema={ui} validator={validator} formData={value} extraErrors={errors as never}
-    showErrorList={false} noHtml5Validate noValidate onChange={e => onChange(e.formData)}>
+    templates={{ WrapIfAdditionalTemplate }} experimental_defaultFormStateBehavior={formDefaults}
+    showErrorList={false} noHtml5Validate noValidate onChange={e => onChange(ordered(e.formData, loaded))}>
     <></>
   </Form>;
+}
+
+/**
+ * An entry of an open map (additionalProperties, a pattern constraint): its key
+ * is the field's label, not an editable "Key" box. Only an entry just added
+ * (RJSF names it "newKey") gets a box to name it.
+ */
+function WrapIfAdditionalTemplate(props: WrapIfAdditionalTemplateProps) {
+  const { id, classNames, style, label, schema, readonly, disabled, onKeyRenameBlur, onRemoveProperty, registry, uiSchema, children } = props;
+  if (!(ADDITIONAL_PROPERTY_FLAG in schema)) return <div className={classNames} style={style}>{children}</div>;
+  const { RemoveButton } = registry.templates.ButtonTemplates;
+  return <div className={classNames} style={style}>
+    <Flex gap="xs" align="end">
+      {isNewKey(label) && <TextInput w={220} label="Key" defaultValue={label} id={`${id}-key`} name={`${id}-key`}
+        disabled={disabled || readonly} onBlur={readonly ? undefined : onKeyRenameBlur} />}
+      <div style={{ flex: 1, minWidth: 0 }}>{children}</div>
+      <RemoveButton id={buttonId(id, "remove")} iconType="sm" disabled={disabled || readonly} onClick={onRemoveProperty}
+        uiSchema={uiSchema} registry={registry} />
+    </Flex>
+  </div>;
 }
 
 function Presentation({ value, defaults, schema, errors, labels, onChange }: {
