@@ -38,7 +38,7 @@ Markdown document gets Source and Preview and nothing else.
 | Specification | `specification` | The effective specification, readable and raw CUE, derived and never edited; every rule and requirement with its status |
 | Context | `host.context` | What the document can see, read-only |
 | Presentation | `presentation` | A form over the effective presentation; edits are saved as the override, the difference from the defaults |
-| Preview | `host.render`, or `source` | Rendered Markdown |
+| Preview | `host.render`, or `source` | Rendered GitHub-flavoured Markdown (tables, task lists) through `remark-gfm`; raw HTML is escaped, never rendered |
 
 ## Findings
 

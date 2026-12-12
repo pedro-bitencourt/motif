@@ -48,7 +48,7 @@ const structured: EditorHost = {
     findings: await check({}),
   }),
   check,
-  render: async draft => `# ${(draft.content as any)?.title ?? value.title}\n\n${((draft.content as any)?.items ?? value.items).map((i: any) => `- ${i.name}`).join("\n")}\n`,
+  render: async draft => `# ${(draft.content as any)?.title ?? value.title}\n\n| Item | Done |\n| --- | --- |\n${((draft.content as any)?.items ?? value.items).map((i: any) => `| ${i.name} | ${i.done ? "yes" : "no"} |`).join("\n")}\n`,
   save: async () => "Saved (nowhere: a story)",
   context: async () => ({ today: "2027-04-02", owner: "A. Researcher" }),
 };

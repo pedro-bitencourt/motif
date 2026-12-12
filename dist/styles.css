@@ -41,4 +41,11 @@
   /* Layout only: how labels and values read is the application's. */
   .motif-facts { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg); }
   .motif-facts dd { margin: 0; overflow-wrap: anywhere; }
+
+  /* The editor preview's GitHub-flavoured tables. */
+  .motif-editor-preview table { border-collapse: collapse; margin-block: var(--mantine-spacing-sm); font-size: var(--mantine-font-size-sm); }
+  .motif-editor-preview :is(th, td) {
+    border: 1px solid var(--mantine-color-default-border); padding: 4px var(--mantine-spacing-xs); text-align: start;
+  }
+  .motif-editor-preview th { background: var(--mantine-color-default-hover); }
 }

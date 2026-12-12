@@ -2,6 +2,9 @@
 /// <reference types="node" />
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { MarkdownPreview } from "../src/editor/markdown.ts";
 import {
   difference, type Finding, itemLabel, normalize, place, summarize, tabsFor, uiFor, within,
 } from "../src/editor/schema.ts";
@@ -113,4 +116,12 @@ test("tabs appear only for what the host supplies", () => {
   assert.deepEqual(tabsFor({ content: {}, specification: {}, presentation: {} }, { context: () => 0, render: () => 0 }),
     ["content", "specification", "context", "presentation", "preview"]);
   assert.deepEqual(tabsFor({ content: {} }, {}), ["content"]);
+});
+
+test("the preview renders GitHub-flavoured tables and never raw HTML", () => {
+  const html = renderToStaticMarkup(createElement(MarkdownPreview, {
+    children: "| Variable | Unit |\n| --- | --- |\n| distance | km |\n\n<script>alert(1)</script>\n\n<b>bold</b>\n",
+  }));
+  assert.match(html, /<table>[\s\S]*<th>Variable<\/th>[\s\S]*<td>km<\/td>/);
+  assert.doesNotMatch(html, /<script|<b>/);
 });
