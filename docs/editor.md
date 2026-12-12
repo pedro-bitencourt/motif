@@ -68,7 +68,7 @@ package's `plan` field. The table lists its whole surface.
 | `spec.schema(definition)` | JSON Schema, for editing only |
 | `spec.effective(definition)` | `{"cue", "readable", "rules"}`: evaluated CUE and an outline |
 | `spec.render(expression, data)` | Text, typically from `text/template` |
-| `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached |
+| `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached. When anything in the enclosing value fails, even an unrelated rule, CUE exports nothing under it; the specification's requirements and the data's own are then reported as written |
 | `fmt(source)` | `cue fmt` output |
 | `library()` | The directory of Motif's CUE library inside the installed package |
 | `vendor(module)` | Copies the library to `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif`, replacing what is there; also `python -m motif vendor <module>` |

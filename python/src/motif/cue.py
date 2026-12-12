@@ -132,10 +132,25 @@ class Spec:
         """Plain-English requirements at `expression`, each not evaluated, with any outside assessment attached."""
         try:
             found = self._export(expression, data)
-        except CueError:  # the document fails elsewhere: report the specification's own requirements
-            found = self._export(expression)
+        except CueError:
+            # Any failure in the enclosing value, even an unrelated rule, makes CUE
+            # export nothing under it. Report the specification's own requirements
+            # and the data's, as written; a conflict between them is validate's to report.
+            try:
+                found = self._export(expression)
+            except CueError:
+                found = {}
+            for id, text in _at(data, expression).items():
+                found.setdefault(id, text)
         by_id = {a["requirement"]: a for a in assessments}
         return [Finding(NOT_EVALUATED, f'{expression}."{id}"', text, id, by_id.get(id)) for id, text in found.items()]
+
+
+def _at(data: Any, path: str) -> dict:
+    """The value at a CUE path in plain JSON data, when it is a map of texts; else empty."""
+    for part in re.findall(r'"(?:[^"\\]|\\.)*"|[^.]+', path):
+        data = data.get(part.strip('"')) if isinstance(data, dict) else None
+    return {k: v for k, v in data.items() if isinstance(v, str)} if isinstance(data, dict) else {}
 
 
 def fmt(source: str, cue: str = "cue") -> str:

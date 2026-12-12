@@ -175,3 +175,14 @@ def test_vendor_copies_the_library_into_a_module_and_cue_resolves_it(tmp_path):
     assert motif.load(tmp_path / "app").export("requirements") == {"a": "Be brief."}
     with pytest.raises(FileNotFoundError):
         motif.vendor(tmp_path / "app")
+
+
+def test_data_supplied_requirements_survive_an_unrelated_failure(spec):
+    def edit(o):
+        o["requirements"] = {"extra.one": "Data-supplied.", "tone.brief": "Messages fit on one screen."}
+    ok = {f.rule for f in spec.requirements("order.requirements", changed(edit))}
+    assert ok == {"tone.polite", "tone.brief", "extra.one"}
+    for broken in (lambda o: o.update(budget=1), lambda o: o.update(customer="")):  # a rule; a field
+        data = changed(lambda o: (edit(o), broken(o)))
+        found = spec.requirements("order.requirements", data)
+        assert {f.rule for f in found} == ok and all(f.status == NOT_EVALUATED for f in found)
