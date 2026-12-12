@@ -172,6 +172,84 @@ export function ordered(value, loaded) {
  * open with an invented `{kind: "paragraph"}` that CUE then rejects.
  */
 export const formDefaults = { emptyObjectFields: "populateRequiredDefaults" };
+/** `schema` with a local `$ref` ("#/$defs/Name") resolved, repeatedly. */
+function resolved(schema, defs) {
+    let s = schema, seen = 0;
+    while (object(s) && typeof s.$ref === "string" && seen++ < 32) {
+        const target = defs[s.$ref.split("/").pop()];
+        if (!object(target))
+            break;
+        const { $ref, ...rest } = s;
+        s = { ...target, ...rest, properties: { ...target.properties, ...rest.properties } };
+    }
+    return object(s) ? s : undefined;
+}
+/**
+ * `value` with the specification's constants shown: every `const` property
+ * (a requirement adopted from the specification, say) the document lacks is
+ * filled in, through plain object properties only (never unions or array
+ * items). An absent object is created only to hold constants, and never when
+ * it has required fields (a union member such as `{kind: "paragraph", text}`
+ * would otherwise appear as an invented object). For display: the
+ * form's formDefaults no longer create optional objects, so these would show
+ * as empty boxes. `withoutConstants` takes them out again before a draft leaves.
+ */
+export function withConstants(value, schema, defs = schema?.$defs ?? {}) {
+    const s = resolved(schema, defs);
+    if (!s || !object(s.properties) || (value !== undefined && !object(value)))
+        return value;
+    if (value === undefined && s.required?.length)
+        return value;
+    const out = { ...value };
+    let added = false;
+    for (const [k, p] of Object.entries(s.properties)) {
+        const ps = resolved(p, defs);
+        if (!ps || k in out && !object(out[k]))
+            continue;
+        if ("const" in ps) {
+            if (!(k in out)) {
+                out[k] = ps.const;
+                added = true;
+            }
+            continue;
+        }
+        const filled = withConstants(out[k], ps, defs);
+        if (filled !== out[k]) {
+            out[k] = filled;
+            added = true;
+        }
+    }
+    return added ? out : value;
+}
+/**
+ * Undoes `withConstants`: `edited` without the constants `before` (the draft
+ * the form was shown, before filling) lacked, and without objects created only
+ * to hold them, so a save never writes a specification's constant into a
+ * document that did not have it.
+ */
+export function withoutConstants(edited, before, schema, defs = schema?.$defs ?? {}) {
+    const s = resolved(schema, defs);
+    if (!s || !object(s.properties) || !object(edited))
+        return edited;
+    const had = object(before) ? before : {};
+    const out = { ...edited };
+    for (const [k, p] of Object.entries(s.properties)) {
+        const ps = resolved(p, defs);
+        if (!ps || !(k in out) || k in had && !object(had[k]))
+            continue;
+        if ("const" in ps) {
+            if (!(k in had) && JSON.stringify(out[k]) === JSON.stringify(ps.const))
+                delete out[k];
+            continue;
+        }
+        const v = withoutConstants(out[k], had[k], ps, defs);
+        if (!(k in had) && object(v) && !Object.keys(v).length && !(object(out[k]) && !Object.keys(out[k]).length))
+            delete out[k];
+        else
+            out[k] = v;
+    }
+    return out;
+}
 /** A key RJSF gives a newly added map entry ("newKey", "newKey-1"): the only keys the form lets one rename. */
 export const isNewKey = (key) => /^newKey(-\d+)?$/.test(key);
 /** Runs a host function, turning a throw or a rejection into a message, so the editor shows it instead of hanging. */

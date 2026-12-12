@@ -47,7 +47,7 @@ conceptual complexity somewhere.
 
 Add the dependency pinned to a tag; the lockfile records the commit.
 
-    npm install github:pedro-bitencourt/motif#v0.5.0
+    npm install github:pedro-bitencourt/motif#v0.5.1
 
 ```tsx
 import { Collection } from "motif";
@@ -61,7 +61,7 @@ Mantine and React are peer dependencies. The editor's peers (`@rjsf/core`,
 
 The Python package needs Python 3.12 and the `cue` binary (v0.18):
 
-    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.5.0#subdirectory=python"
+    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.5.1#subdirectory=python"
 
 The Python package ships Motif's CUE library as package data. An
 application's CUE module imports it as `github.com/pedro-bitencourt/motif/...`

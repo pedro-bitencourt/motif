@@ -52,6 +52,24 @@ export declare function ordered(value: unknown, loaded: unknown): unknown;
 export declare const formDefaults: {
     readonly emptyObjectFields: "populateRequiredDefaults";
 };
+/**
+ * `value` with the specification's constants shown: every `const` property
+ * (a requirement adopted from the specification, say) the document lacks is
+ * filled in, through plain object properties only (never unions or array
+ * items). An absent object is created only to hold constants, and never when
+ * it has required fields (a union member such as `{kind: "paragraph", text}`
+ * would otherwise appear as an invented object). For display: the
+ * form's formDefaults no longer create optional objects, so these would show
+ * as empty boxes. `withoutConstants` takes them out again before a draft leaves.
+ */
+export declare function withConstants(value: unknown, schema: Schema, defs?: Schema): unknown;
+/**
+ * Undoes `withConstants`: `edited` without the constants `before` (the draft
+ * the form was shown, before filling) lacked, and without objects created only
+ * to hold them, so a save never writes a specification's constant into a
+ * document that did not have it.
+ */
+export declare function withoutConstants(edited: unknown, before: unknown, schema: Schema, defs?: Schema): unknown;
 /** A key RJSF gives a newly added map entry ("newKey", "newKey-1"): the only keys the form lets one rename. */
 export declare const isNewKey: (key: string) => boolean;
 /** Runs a host function, turning a throw or a rejection into a message, so the editor shows it instead of hanging. */

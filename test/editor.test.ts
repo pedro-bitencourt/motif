@@ -9,6 +9,7 @@ import { getDefaultFormState } from "@rjsf/utils";
 import validator from "@rjsf/validator-ajv8";
 import {
   attempt, difference, type Finding, formDefaults, isNewKey, itemLabel, normalize, ordered, place, specificationViews, summarize, tabsFor, uiFor, within,
+  withConstants, withoutConstants,
 } from "../src/editor/schema.ts";
 
 test("normalize merges a pattern-constraint allOf so named fields are not free-form keys", () => {
@@ -156,6 +157,52 @@ test("form defaults never create an optional object the document lacks", () => {
   // RJSF's own default invents all three, and CUE would then report false failures.
   const legacy = getDefaultFormState(validator, schema as any, { title: "T" }, schema as any) as any;
   assert.deepEqual(Object.keys(legacy).sort(), ["block", "meta", "note", "title"]);
+});
+
+// As CUE exports a plan adopting fragments: requirements are constants in an open map.
+const adopted = normalize({
+  type: "object", required: ["title"], $defs: {
+    clarity: { type: "object", additionalProperties: true, properties: { "c.one": { const: "Say how to rebuild it." } } },
+    Plan: { type: "object", properties: { title: { type: "string" }, requirements: { type: "object", additionalProperties: { type: "string" } },
+      note: { type: "object", required: ["kind", "text"], properties: { kind: { const: "paragraph" }, text: { type: "string" } } },
+      meta: { type: "object", required: ["inner"], properties: { inner: { type: "object" } } } } },
+  },
+  $ref: "#/$defs/Plan",
+  properties: { requirements: { $ref: "#/$defs/clarity" } },
+});
+
+test("the form shows the specification's constants, even where the document has no requirements", () => {
+  const shown = withConstants({ title: "T" }, adopted) as any;
+  assert.deepEqual(shown.requirements, { "c.one": "Say how to rebuild it." });
+  // Beside the document's own requirements too.
+  const own = withConstants({ title: "T", requirements: { "x.mine": "Mine." } }, adopted) as any;
+  assert.deepEqual(own.requirements, { "x.mine": "Mine.", "c.one": "Say how to rebuild it." });
+  // As RJSF draws it: the constant is in the form state, read-only.
+  const state = getDefaultFormState(validator, adopted as any, shown, adopted as any, false, formDefaults) as any;
+  assert.equal(state.requirements["c.one"], "Say how to rebuild it.");
+  assert.equal(adopted.$defs.clarity.properties["c.one"].readOnly, true);
+});
+
+test("showing constants still creates no optional object the document lacks", () => {
+  const shown = withConstants({ title: "T" }, adopted);
+  const state = getDefaultFormState(validator, adopted as any, shown, adopted as any, false, formDefaults) as any;
+  assert.equal(state.meta, undefined);
+  const saved = withoutConstants(state, { title: "T" }, adopted) as any;
+  assert.deepEqual(saved, { title: "T" });   // no note, no meta, no requirements
+});
+
+test("constants never reach a saved draft unless the document had them", () => {
+  const before = { title: "T" };
+  const edited = { ...(withConstants(before, adopted) as any), title: "T2" };
+  assert.deepEqual(withoutConstants(edited, before, adopted), { title: "T2" });
+  // A requirement added beside the shown constant is kept; the constant is not.
+  const added = { title: "T", requirements: { "c.one": "Say how to rebuild it.", "x.new": "New." } };
+  assert.deepEqual(withoutConstants(added, before, adopted), { title: "T", requirements: { "x.new": "New." } });
+  // A document that wrote the constant itself keeps it.
+  const had = { title: "T", requirements: { "c.one": "Say how to rebuild it." } };
+  assert.deepEqual(withoutConstants(withConstants(had, adopted), had, adopted), had);
+  // A value with nothing to fill is returned as is, so the form state stays stable.
+  assert.equal(withConstants(had, adopted), had);
 });
 
 test("only a newly added map entry has a renameable key", () => {

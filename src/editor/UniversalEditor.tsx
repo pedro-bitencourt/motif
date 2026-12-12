@@ -15,7 +15,7 @@ import { Facts } from "../Facts";
 import { MarkdownPreview } from "./markdown";
 import {
   attempt, difference, type Finding, formDefaults, isNewKey, type Labels, normalize, ordered, place, type Status, summarize,
-  specificationViews, type Tab, tabsFor, uiFor,
+  specificationViews, type Tab, tabsFor, uiFor, withConstants, withoutConstants,
 } from "./schema";
 
 /** What the host loads. Each part present adds its tab; nothing else is required. */
@@ -203,10 +203,13 @@ function SchemaEditor({ schema, value, loaded, errors, labels, onChange }: {
   // Hints come from the document as loaded (field order as written), so the
   // layout stays put while the person edits; RJSF's own output is alphabetical.
   const ui = useMemo(() => uiFor(loaded, labels), [loaded, labels]);
+  // The specification's constants (adopted requirements) are shown, read-only,
+  // but leave with an edit only where the draft already had them.
+  const shown = useMemo(() => withConstants(value, normalized), [value, normalized]);
   // Edits go back in the loaded document's key order (RJSF returns schema order).
-  return <Form schema={normalized} uiSchema={ui} validator={validator} formData={value} extraErrors={errors as never}
-    templates={{ WrapIfAdditionalTemplate }} experimental_defaultFormStateBehavior={formDefaults}
-    showErrorList={false} noHtml5Validate noValidate onChange={e => onChange(ordered(e.formData, loaded))}>
+  return <Form schema={normalized} uiSchema={ui} validator={validator} formData={shown} extraErrors={errors as never}
+    templates={{ WrapIfAdditionalTemplate }} experimental_defaultFormStateBehavior={formDefaults} showErrorList={false}
+    noHtml5Validate noValidate onChange={e => onChange(ordered(withoutConstants(e.formData, value, normalized), loaded))}>
     <></>
   </Form>;
 }

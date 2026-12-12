@@ -61,6 +61,7 @@ The form sits between RJSF and the host; the table lists what a host can rely on
 | --- | --- |
 | A draft keeps the document's key order | RJSF returns edits in schema (alphabetical) order; `ordered(value, loaded)` restores the loaded document's order, shared across array items, before the host sees a draft. One save never re-sorts a file |
 | No invented optional objects | RJSF fills defaults with `emptyObjectFields: "populateRequiredDefaults"`, so an absent optional object (one with a constant such as a union's `kind`, or a required child) stays absent until the person adds it |
+| Specification constants shown, never saved | A `const` property the document lacks (a requirement adopted from the specification, in an open map) is shown read-only, creating an absent object only to hold constants and never one with required fields; it leaves with an edit only if the document already had it (`withConstants`, `withoutConstants`) |
 | Map entries show their key as a label | An entry of an open map (`additionalProperties`, a pattern constraint such as requirements) is labelled by its key, with a remove button; only an entry just added gets a box to name it |
 | A failing host is visible | A `load` that throws or rejects replaces the editor with an error; a failing `check`, `render`, `save` or `context` shows a dismissible error above the tabs. Nothing hangs |
 
