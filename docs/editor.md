@@ -70,6 +70,9 @@ package's `plan` field. The table lists its whole surface.
 | `spec.render(expression, data)` | Text, typically from `text/template` |
 | `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached |
 | `fmt(source)` | `cue fmt` output |
+| `library()` | The directory of Motif's CUE library inside the installed package |
+| `vendor(module)` | Copies the library to `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif`, replacing what is there; also `python -m motif vendor <module>` |
+| `__version__` | The installed version, equal to the npm package's |
 
 A rule is any field of a `#rules` struct. When a value fails, CUE does
 not evaluate what depends on it, and the CLI cannot say which rules ran;

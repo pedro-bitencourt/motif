@@ -3,6 +3,14 @@
 CUE is the authority. This package runs the CLI, turns its errors into
 structured findings, and carries plain-English requirements as data.
 """
-from .cue import CueError, Finding, Spec, fmt, load
+from importlib.metadata import PackageNotFoundError, version
 
-__all__ = ["CueError", "Finding", "Spec", "fmt", "load"]
+from .cue import CueError, Finding, Spec, fmt, load
+from .library import library, vendor
+
+try:
+    __version__ = version("motif")
+except PackageNotFoundError:  # running from a source tree that was never installed
+    __version__ = "0+unknown"
+
+__all__ = ["CueError", "Finding", "Spec", "fmt", "library", "load", "vendor", "__version__"]

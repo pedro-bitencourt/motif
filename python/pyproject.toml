@@ -1,6 +1,6 @@
 [project]
 name = "motif"
-version = "0.4.0"
+version = "0.5.0"
 description = "A thin wrapper over the CUE CLI: validation findings, exports, schemas, rendering"
 requires-python = ">=3.12"
 dependencies = []

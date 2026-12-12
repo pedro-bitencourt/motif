@@ -61,11 +61,19 @@ Mantine and React are peer dependencies. The editor's peers (`@rjsf/core`,
 
 The Python package needs Python 3.12 and the `cue` binary (v0.18):
 
-    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.4.0#subdirectory=python"
+    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.5.0#subdirectory=python"
 
-An application uses the CUE library by vendoring it at
-`cue.mod/pkg/github.com/pedro-bitencourt/motif` (a copy or a symlink), as
-the example does.
+The Python package ships Motif's CUE library as package data. An
+application's CUE module imports it as `github.com/pedro-bitencourt/motif/...`
+after vendoring it into the module's `cue.mod/pkg/`, which CUE resolves
+without a registry:
+
+    uv run python -m motif vendor path/to/cue-module   # or motif.vendor(path) in code
+
+Run it again after upgrading the pin; it replaces the vendored copy, so the
+CUE always matches the installed package. Commit the copy or ignore it and
+vendor at startup; both work. The repository's own examples symlink `cue/`
+instead. The npm and Python packages carry one version, checked in CI.
 
 | Document | What it covers |
 | --- | --- |

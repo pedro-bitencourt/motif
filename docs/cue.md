@@ -49,3 +49,15 @@ the document instead.
 | `cue export --out json` of a definition | Fails: required fields are not concrete | No |
 | `cue export` of a document | Kept when the document's order agrees with the declaration; otherwise alphabetical | Only as a check |
 | `cue def --out openapi` | Kept, defaults too | No: fails on definitions whose rules need concrete values (`#rules`, `MinItems`) |
+
+## How an application gets the library
+
+CUE v0.18.0 offers three routes to an imported module; Motif uses the
+legacy `cue.mod/pkg` directory because it needs no service and no network.
+The Python package ships the library and `motif.vendor(module)` copies it in.
+
+| Route | What it needs | Verdict |
+| --- | --- | --- |
+| `cue.mod/pkg/<import path>` (vendored copy) | A copy in the app's module; still resolved by v0.18 alongside modules | Used: `python -m motif vendor <module>` writes it from the installed package, so it matches the pin |
+| Module registry (`CUE_REGISTRY`, `cue mod publish`) | Publishing each release to an OCI registry, and network access or a cache at evaluation | Not now: a service to run for three small packages |
+| A local `replace` | Not supported by CUE modules | Unavailable |

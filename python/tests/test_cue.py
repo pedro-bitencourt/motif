@@ -138,3 +138,40 @@ def test_field_order_comes_from_the_document_not_the_schema(spec):
     assert list(spec.export("order", GOOD)["lines"][0]) == ["sku", "quantity", "price"]
     shuffled = {"order": {**GOOD["order"], "lines": [{"price": 1, "sku": "ABC-1", "quantity": 1}]}}
     assert list(spec.export("order", shuffled)["lines"][0]) == ["price", "quantity", "sku"]
+
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.mark.skipif(not (ROOT / "cue").is_dir(), reason="needs the Motif repository")
+def test_packaged_library_matches_the_repository_cue_library():
+    packaged = {p.relative_to(motif.library()): p.read_text() for p in motif.library().rglob("*.cue")}
+    source = {p.relative_to(ROOT / "cue"): p.read_text() for p in (ROOT / "cue").rglob("*.cue") if "cue.mod" not in p.parts}
+    assert packaged == source, "python/src/motif/library is stale: run npm run build"
+
+
+@pytest.mark.skipif(not (ROOT / "package.json").is_file(), reason="needs the Motif repository")
+def test_python_and_npm_versions_agree():
+    import json
+    import tomllib
+    npm = json.loads((ROOT / "package.json").read_text())["version"]
+    assert tomllib.loads((ROOT / "python" / "pyproject.toml").read_text())["project"]["version"] == npm
+    assert motif.__version__ == npm
+
+
+def test_vendor_copies_the_library_into_a_module_and_cue_resolves_it(tmp_path):
+    (tmp_path / "cue.mod").mkdir()
+    (tmp_path / "cue.mod" / "module.cue").write_text('module: "example.com/app@v0"\nlanguage: version: "v0.18.0"\n')
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "app.cue").write_text(
+        'package app\n\nimport reqs "github.com/pedro-bitencourt/motif/requirements"\n\n'
+        'requirements: reqs.#Requirements & {"a": "Be brief."}\n')
+    stale = tmp_path / "cue.mod" / "pkg" / "github.com" / "pedro-bitencourt" / "motif"
+    stale.mkdir(parents=True)
+    (stale / "old.cue").write_text("package old\n")
+    target = motif.vendor(tmp_path)
+    assert target == stale and not (target / "old.cue").exists()
+    assert (target / "requirements" / "requirements.cue").read_text() == (motif.library() / "requirements" / "requirements.cue").read_text()
+    assert motif.load(tmp_path / "app").export("requirements") == {"a": "Be brief."}
+    with pytest.raises(FileNotFoundError):
+        motif.vendor(tmp_path / "app")
