@@ -112,13 +112,15 @@ export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEdito
       <Group gap="xs">
         {(Object.keys(STATUS) as Status[]).map(s => summary[s] ? <Badge key={s} color={STATUS[s].color} variant="light">
           {summary[s]} {STATUS[s].label}</Badge> : null)}
+        {summary.requirements > 0 && <Badge color="gray" variant="outline" title="Not evaluated: assessed outside Motif">
+          {summary.requirements} {summary.requirements === 1 ? "requirement" : "requirements"}</Badge>}
         {status && <Text size="xs" c="dimmed">{status}</Text>}
         {host.save && <Button size="xs" onClick={save}>Save</Button>}
       </Group>
     </Group>
     {summary.incomplete && <Alert color="yellow" p="xs" className="motif-editor-incomplete">
       <Text size="sm">Validation may be incomplete: {summary.not_evaluated} {summary.not_evaluated === 1 ? "item was" : "items were"} not
-        evaluated. Plain-English requirements are never evaluated by Motif, and a failure can keep CUE from evaluating what depends on it.</Text>
+        evaluated, because a failure or a missing value keeps CUE from evaluating what depends on it. Fix it and check again.</Text>
     </Alert>}
     {documentLevel.some(f => f.status === "failed") && <Alert color="red" p="xs" className="motif-editor-failures">
       <Stack gap={2}>{documentLevel.filter(f => f.status === "failed").map((f, i) =>
@@ -202,21 +204,31 @@ function Presentation({ value, defaults, schema, errors, labels, onChange }: {
 function Specification({ readable, cue, findings }: { readable?: string; cue?: string; findings: Finding[] }) {
   const views = [readable && "readable", cue && "cue"].filter(Boolean) as string[];
   const [view, setView] = useState(views[0] ?? "readable");
+  const rules = findings.filter(f => !f.requirement), requirements = findings.filter(f => f.requirement);
   return <Stack>
     <Text size="sm" c="dimmed">The effective specification, after composition. Derived, never edited here.</Text>
     {views.length > 1 && <SegmentedControl w={260} value={view} onChange={setView}
       data={[{ value: "readable", label: "Readable" }, { value: "cue", label: "CUE" }]} />}
     <ScrollArea.Autosize mah={420}><Code block>{view === "cue" ? cue : readable}</Code></ScrollArea.Autosize>
-    {findings.length > 0 && <>
-      <Text fw={600} size="sm">Rules and requirements</Text>
-      <Table className="motif-editor-findings">
-        <Table.Tbody>{findings.map((f, i) => <Table.Tr key={i}>
-          <Table.Td style={{ width: 140 }}><Badge color={STATUS[f.status].color} variant="light" style={{ overflow: "visible" }}>{STATUS[f.status].label}</Badge></Table.Td>
-          <Table.Td>{f.rule ? <Code>{f.rule}</Code> : f.pointer ? <Code>{f.pointer}</Code> : "document"}</Table.Td>
-          <Table.Td>{f.message}{f.assessment !== undefined && f.assessment !== null &&
-            <Text size="xs" c="dimmed">Assessment: {JSON.stringify(f.assessment)}</Text>}</Table.Td>
-        </Table.Tr>)}</Table.Tbody>
-      </Table>
+    {rules.length > 0 && <>
+      <Text fw={600} size="sm">Rules</Text>
+      <Findings findings={rules} />
+    </>}
+    {requirements.length > 0 && <>
+      <Text fw={600} size="sm">Requirements</Text>
+      <Text size="xs" c="dimmed">Plain English: not evaluated, assessed outside Motif. They do not make validation incomplete.</Text>
+      <Findings findings={requirements} className="motif-editor-requirements" />
     </>}
   </Stack>;
+}
+
+function Findings({ findings, className = "motif-editor-findings" }: { findings: Finding[]; className?: string }) {
+  return <Table className={className}>
+    <Table.Tbody>{findings.map((f, i) => <Table.Tr key={i}>
+      <Table.Td style={{ width: 140 }}><Badge color={STATUS[f.status].color} variant="light" style={{ overflow: "visible" }}>{STATUS[f.status].label}</Badge></Table.Td>
+      <Table.Td>{f.rule ? <Code>{f.rule}</Code> : f.pointer ? <Code>{f.pointer}</Code> : "document"}</Table.Td>
+      <Table.Td>{f.message}{f.assessment !== undefined && f.assessment !== null &&
+        <Text size="xs" c="dimmed">Assessment: {JSON.stringify(f.assessment)}</Text>}</Table.Td>
+    </Table.Tr>)}</Table.Tbody>
+  </Table>;
 }

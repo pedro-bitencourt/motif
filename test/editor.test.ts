@@ -81,7 +81,7 @@ const findings: Finding[] = [
   { status: "failed", pointer: "/plan/workstreams/0/gone", message: "required but not present" },
   { status: "failed", pointer: "/plan", message: "too many", rule: "limit" },
   { status: "satisfied", pointer: "/plan", message: "", rule: "unique" },
-  { status: "not_evaluated", pointer: "/plan/requirements/a", message: "Plain", rule: "a" },
+  { status: "not_evaluated", pointer: "/plan/requirements/a", message: "Plain", rule: "a", requirement: true },
   { status: "failed", pointer: "/view/sections/x", message: "field not allowed" },
 ];
 
@@ -95,9 +95,10 @@ test("place puts failed findings under fields the form draws, and nothing else",
   assert.equal(within("/planned", "/plan"), undefined);
 });
 
-test("summarize counts statuses and flags incomplete validation", () => {
-  assert.deepEqual(summarize(findings), { failed: 4, satisfied: 1, not_evaluated: 1, incomplete: true });
-  assert.equal(summarize(findings.filter(f => f.status !== "not_evaluated")).incomplete, false);
+test("summarize counts requirements apart: they never make validation incomplete", () => {
+  assert.deepEqual(summarize(findings), { failed: 4, satisfied: 1, not_evaluated: 0, requirements: 1, incomplete: false });
+  const blocked: Finding = { status: "not_evaluated", pointer: "/plan", message: "Not evaluated: another value failed.", rule: "unique" };
+  assert.deepEqual(summarize([...findings, blocked]), { failed: 4, satisfied: 1, not_evaluated: 1, requirements: 1, incomplete: true });
 });
 
 test("difference keeps only what differs from the defaults", () => {

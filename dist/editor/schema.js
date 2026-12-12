@@ -162,9 +162,11 @@ export function place(findings, data, prefix = "") {
     return { errors, placed };
 }
 export function summarize(findings) {
-    const count = (s) => findings.filter(f => f.status === s).length;
+    const checked = findings.filter(f => !f.requirement);
+    const count = (s) => checked.filter(f => f.status === s).length;
     const notEvaluated = count("not_evaluated");
-    return { failed: count("failed"), satisfied: count("satisfied"), not_evaluated: notEvaluated, incomplete: notEvaluated > 0 };
+    return { failed: count("failed"), satisfied: count("satisfied"), not_evaluated: notEvaluated,
+        requirements: findings.length - checked.length, incomplete: notEvaluated > 0 };
 }
 /** The part of `value` that differs from `base`: the override that, unified with the defaults, gives `value`. */
 export function difference(value, base) {

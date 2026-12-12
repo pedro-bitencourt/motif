@@ -14,6 +14,8 @@ export type Finding = {
   rule?: string;
   /** An outside assessment attached as data (never produced by Motif). */
   assessment?: unknown;
+  /** A plain-English requirement: always not evaluated, assessed outside Motif. */
+  requirement?: boolean;
 };
 
 /** Item labels by field path without indices ("workstreams/milestones"): a property name or a function. */
@@ -174,12 +176,19 @@ export function place(findings: Finding[], data: unknown, prefix = "") {
   return { errors, placed };
 }
 
-export type Summary = Record<Status, number> & { incomplete: boolean };
+/**
+ * Counts by status. Plain-English requirements are counted apart: they are
+ * never evaluated by design, so they do not make validation incomplete.
+ * `incomplete` means a rule or constraint could not be evaluated.
+ */
+export type Summary = Record<Status, number> & { requirements: number; incomplete: boolean };
 
 export function summarize(findings: Finding[]): Summary {
-  const count = (s: Status) => findings.filter(f => f.status === s).length;
+  const checked = findings.filter(f => !f.requirement);
+  const count = (s: Status) => checked.filter(f => f.status === s).length;
   const notEvaluated = count("not_evaluated");
-  return { failed: count("failed"), satisfied: count("satisfied"), not_evaluated: notEvaluated, incomplete: notEvaluated > 0 };
+  return { failed: count("failed"), satisfied: count("satisfied"), not_evaluated: notEvaluated,
+    requirements: findings.length - checked.length, incomplete: notEvaluated > 0 };
 }
 
 /** The part of `value` that differs from `base`: the override that, unified with the defaults, gives `value`. */

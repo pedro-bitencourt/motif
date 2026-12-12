@@ -49,7 +49,8 @@ differently.
 | --- | --- | --- |
 | `failed` | CUE reported a violation | Under its field when the form draws it, else in a document-level alert |
 | `satisfied` | A named rule was evaluated and holds | Specification tab, header count |
-| `not_evaluated` | A plain-English requirement, or a rule a failure blocked, or an incomplete document | Specification tab, header count, and a notice that validation may be incomplete |
+| `not_evaluated` | A rule a failure blocked, or an incomplete document | Specification tab under Rules, header count, and a notice that validation may be incomplete |
+| `not_evaluated` with `requirement: true` | A plain-English requirement: never evaluated by design, assessed outside Motif | Specification tab under Requirements, and its own header count; never raises the incomplete notice |
 
 RJSF never validates (`noValidate`): CUE is the only judge. RJSF uses Ajv's
 draft 2020-12 class because CUE exports that draft.

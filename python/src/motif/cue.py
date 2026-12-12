@@ -25,6 +25,7 @@ class Finding:
     message: str = ""
     rule: str = ""              # a #rules name, a hidden field, or a requirement id
     assessment: Any = None      # an outside assessment, attached as data, never produced here
+    requirement: bool = False   # a plain-English requirement: always not_evaluated, assessed outside Motif
 
     @property
     def pointer(self) -> str:   # JSON Pointer, for editors
@@ -143,7 +144,8 @@ class Spec:
             for id, text in _at(data, expression).items():
                 found.setdefault(id, text)
         by_id = {a["requirement"]: a for a in assessments}
-        return [Finding(NOT_EVALUATED, f'{expression}."{id}"', text, id, by_id.get(id)) for id, text in found.items()]
+        return [Finding(NOT_EVALUATED, f'{expression}."{id}"', text, id, by_id.get(id), requirement=True)
+                for id, text in found.items()]
 
 
 def _at(data: Any, path: str) -> dict:

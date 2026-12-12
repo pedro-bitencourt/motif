@@ -35,7 +35,7 @@ const check = async (draft: { content?: any }): Promise<Finding[]> => {
       ? { status: "not_evaluated", pointer: "/list", message: "Not evaluated: another value failed.", rule: "unique_names" }
       : { status: "satisfied", pointer: "/list", message: "", rule: "unique_names" },
     { status: "not_evaluated", pointer: "/list/requirements/tone.brief", message: "Keep it short.", rule: "tone.brief",
-      assessment: { verdict: "met", by: "a reviewer" } },
+      assessment: { verdict: "met", by: "a reviewer" }, requirement: true },
   ];
 };
 

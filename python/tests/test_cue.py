@@ -74,6 +74,8 @@ def test_requirements_are_carried_never_evaluated_with_assessments_attached(spec
     assert {f.rule: f.status for f in found} == {"tone.polite": NOT_EVALUATED, "tone.brief": NOT_EVALUATED}
     assert next(f for f in found if f.rule == "tone.brief").assessment["verdict"] == "met"
     assert "/order/requirements/tone.polite" in [f.pointer for f in found]
+    assert all(f.requirement and f.json()["requirement"] for f in found)
+    assert not any(f.requirement for f in spec.validate(GOOD))  # rules are never requirements
 
 
 def test_requirements_still_reported_when_the_document_fails(spec):

@@ -9,6 +9,8 @@ export type Finding = {
     rule?: string;
     /** An outside assessment attached as data (never produced by Motif). */
     assessment?: unknown;
+    /** A plain-English requirement: always not evaluated, assessed outside Motif. */
+    requirement?: boolean;
 };
 /** Item labels by field path without indices ("workstreams/milestones"): a property name or a function. */
 export type Labels = Record<string, string | ((item: any, index: number) => string)>;
@@ -46,7 +48,13 @@ export declare function place(findings: Finding[], data: unknown, prefix?: strin
     errors: Schema;
     placed: Finding[];
 };
+/**
+ * Counts by status. Plain-English requirements are counted apart: they are
+ * never evaluated by design, so they do not make validation incomplete.
+ * `incomplete` means a rule or constraint could not be evaluated.
+ */
 export type Summary = Record<Status, number> & {
+    requirements: number;
     incomplete: boolean;
 };
 export declare function summarize(findings: Finding[]): Summary;
