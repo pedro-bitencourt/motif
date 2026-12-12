@@ -1,0 +1,37 @@
+# CUE behaviours
+
+CUE is authoritative in Motif. Its semantics are learned and written
+down here, never "corrected" by Motif. Each behaviour was checked with
+CUE v0.18.0; the table says what it means for a specification.
+
+| Behaviour | Example | Consequence |
+| --- | --- | --- |
+| Definitions are closed | `#C: {a: int}`; `#C & {z: 1}` fails: `z: field not allowed` | Typos and unknown fields are errors. Every nested shape should be a definition: `close()` is shallow, so an inline struct inside it stays open |
+| Open fragments use `...` | `{"k": "one", ...} & {"j": "two", ...}` gives both | Requirement fragments compose by unification; one id with two texts is a conflict, not a silent override |
+| Conflicting defaults cancel | `(bool \| *true) & (*false \| bool)` has no default | A type cannot re-default a base's field. Pass the default through a definition field instead: `#shown: bool \| *true`, `visible: bool \| *#shown`. An overridable value is written `*60 \| int`, not `60` |
+| Embedding a definition closes the result | `#B: {#A, b: 1}` rejects `b` | An extensible base is a regular field (`Presentation`), with a closed alias (`#Presentation: Presentation`) |
+| Errors mask what depends on them | A list with an invalid element and five items under `MaxItems(4)` reports only the element | Validation may be incomplete after any failure. Motif reports blocked rules as `not_evaluated` and says so; fix and check again |
+| Struct unions report every alternative | One bad table row in `#Paragraph \| #List \| #Table` gives one error per alternative | Motif keeps the alternative that got furthest and drops the others' discriminator conflicts |
+| `_test.cue` files are skipped | A file named `x_test.cue` is invisible to `cue eval ./pkg` | Do not name specification files `*_test.cue` |
+| `&&` does not short-circuit in comprehensions | `if i > 0 && xs[i-1] ...` fails at `i = 0` | Guard with separate clauses: `if i > 0 let p = xs[i-1] if ...` |
+| Hidden fields are package-scoped | `_rule` in one package is not reachable from another | Motif's named rules live in a definition field, `#rules`, which any package can reach |
+
+## What the JSON Schema export loses
+
+JSON Schema carries the structure a form needs; CUE stays the contract.
+The table lists what `cue def --out jsonschema` keeps and loses.
+
+| CUE | In the export | Handled by |
+| --- | --- | --- |
+| Required and optional fields (`!`, `?`) | Kept | — |
+| Bounds, `MinRunes`, `MaxItems`, `UniqueItems`, regex | Kept as `minLength`, `maxItems`, `uniqueItems`, `pattern` | Write limits on fields where possible |
+| Scalar and struct disjunctions | Kept as `enum` and `anyOf` | The editor titles union options by definition name |
+| Defaults (`*x`) | Dropped | `export` fills them; the presentation form starts from the exported value |
+| Conditionals (`if done {evidence!: ...}`) | Dropped | CUE reports the missing field as a finding under it |
+| Rules (`#rules`, hidden fields) and `error()` messages | Dropped | Findings from `validate` |
+| Field order | Lost: alphabetical | The editor orders fields as the document writes them |
+| Comments | Become `description`, and can attach to the wrong node | Separate a file comment from a definition with a blank line |
+| Pattern constraints with named fields | Wrapped in `allOf: [{type: object}, {...}]`; a form then draws a "Key" box per named field | The editor merges such `allOf` parts |
+| A pattern constraint's fields on named properties | Dropped | Repeat the shape on each named field (`S & {...}`) |
+| A definition unified with more fields | `$ref` beside `properties`; forms draw only one | The editor merges the reference into the properties |
+| Partial vs complete | One notion of `required` | `validate(partial=True)` runs CUE with `-c=false` |

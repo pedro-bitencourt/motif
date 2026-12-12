@@ -37,3 +37,4 @@ components Motif draws with. The table lists them.
 | Collection | `Text`, `Input` (search field) |
 | Facts | none |
 | SchemaForm | `Stack`, `Text`, `Input`, `InlineInput`, `Switch`, `SegmentedControl`, `NumberInput`, `Combobox`, `Popover`, `Pill`, `PillsInput` |
+| UniversalEditor | All of Mantine's core styles (RJSF's Mantine theme uses most inputs), plus `@mantine/dates` for date widgets |

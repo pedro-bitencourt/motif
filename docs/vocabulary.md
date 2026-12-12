@@ -15,6 +15,10 @@ glossary notes where. Only the words in use are listed.
 | Pattern | A reusable composition of components and interactions for a task, written as an ordinary function | Pattern renderers | — |
 | Representation | How a value is shown for a purpose | `show` | `form` (+ `renderer`) |
 | Control | An action's invocation, its form derived from a schema (Motif's `SchemaForm` draws the form) | Control | Control |
+| Specification | A CUE definition of a document's structure, with named rules under `#rules` | — | — |
+| Requirement | A plain-English expectation, keyed by id, carried as data and never evaluated by Motif | — | — |
+| Finding | One result of checking: failed, satisfied or not evaluated, at a JSON Pointer | — | — |
+| Universal editor | One editor for any document, its tabs set by what the host supplies (`motif/editor`) | — | — |
 
 General patterns (browse, inspect, edit, compare) belong in Motif once two
 pages compose the same pieces the same way. Domain patterns (review a

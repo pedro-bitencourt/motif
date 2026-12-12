@@ -1,17 +1,38 @@
 # Motif
 
-A small, curated React library on Mantine, shared by Fieldbook and pedrOS,
-and the place to learn how their interfaces are built. It is not a
-framework: each application keeps its own presentation system and UI
-runtime, and Motif holds only the components and patterns both actually
-use. Its success shows in consumer code, not in Motif.
+Motif is a lightweight, deterministic environment for specifying,
+composing, presenting and editing structured information. It is shared by
+Fieldbook and pedrOS and owns no domain: applications bring their
+documents, their meaning and their authority to save.
 
-| Document | What it covers |
+Motif is a curated library, not a framework. The table lists what it
+holds and where each part lives.
+
+| Part | What it is | Where |
+| --- | --- | --- |
+| Components | React components on Mantine: `Collection`, `Facts`, `SchemaForm` | `src/`, imported from `motif` |
+| Patterns | Compositions of components for a task, written as ordinary functions | `docs/composition.md` |
+| Specifications | CUE definitions of structure: document sections, text, dates | `cue/document` |
+| Contracts | Named rules checked by CUE, and plain-English requirements carried as data | `#rules`, `cue/requirements` |
+| Templates | Text rendered by CUE's `text/template` | examples in `examples/universal-editor/specs` |
+| Style | Presentation policy (`cue/presentation`) and stylesheet defaults (`motif/styles.css`) | `cue/presentation`, `docs/styling.md` |
+| Editor | The universal editor: one editor for any document, tabs by what the host supplies | `motif/editor`, `docs/editor.md` |
+| Python | A thin wrapper over the `cue` CLI: findings, exports, schemas, rendering | `python/` |
+
+## Principles
+
+Each addition follows these principles, and the three rules below.
+
+| Principle | Meaning |
 | --- | --- |
-| [docs/vocabulary.md](docs/vocabulary.md) | What components, layouts, patterns, representations and controls mean |
-| [docs/styling.md](docs/styling.md) | Themes, typography, spacing and defaults through Mantine |
-| [docs/composition.md](docs/composition.md) | How the pieces fit together |
-| `npm run gallery` | Motif Studio: every component live, under several Mantine configurations |
+| AI-compatible, not AI-dependent | Everything works without a model. Plain-English requirements are carried as data; any assessment of them, by a person or an agent, is attached as data |
+| Specifies and presents; does not speculate | Motif reports what CUE evaluated. What it could not evaluate is reported as not evaluated, never guessed |
+| Integration over implementation | CUE validates and renders, RJSF generates forms, Mantine draws. Motif connects them and writes no parser, template language, constraint engine or override system |
+| Symmetry encouraged, never compulsory | Documents may share shapes and presentation policy; nothing forces them to |
+| No mandatory object model | There is no Spec class to inherit. Specifications, templates and ordinary objects stay independently usable values |
+
+CUE's semantics are authoritative and documented, not corrected:
+[docs/cue.md](docs/cue.md) lists the behaviours that matter.
 
 ## Three rules
 
@@ -24,23 +45,46 @@ conceptual complexity somewhere.
 
 Add the dependency pinned to a tag; the lockfile records the commit.
 
-    npm install github:pedro-bitencourt/motif#v0.1.0
+    npm install github:pedro-bitencourt/motif#v0.4.0
 
 ```tsx
 import { Collection } from "motif";
+import { UniversalEditor } from "motif/editor"; // needs the optional RJSF peers
 import "motif/styles.css"; // optional defaults; your own CSS wins
-
-<Collection items={items} selected={selected} onSelect={setSelected} />
 ```
 
-Mantine and React are peer dependencies: the app's own copies are used,
-under the app's own `MantineProvider` and theme.
+Mantine and React are peer dependencies. The editor's peers (`@rjsf/core`,
+`@rjsf/mantine`, `@rjsf/utils`, `@rjsf/validator-ajv8`, `@mantine/dates`,
+`ajv`, `marked`) are optional and needed only by `motif/editor`.
+
+The Python package needs Python 3.12 and the `cue` binary (v0.18):
+
+    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.4.0#subdirectory=python"
+
+An application uses the CUE library by vendoring it at
+`cue.mod/pkg/github.com/pedro-bitencourt/motif` (a copy or a symlink), as
+the example does.
+
+| Document | What it covers |
+| --- | --- |
+| [docs/editor.md](docs/editor.md) | The universal editor, its host interface and the Python package |
+| [docs/cue.md](docs/cue.md) | CUE behaviours Motif relies on, and what the JSON Schema export loses |
+| [docs/vocabulary.md](docs/vocabulary.md) | What components, layouts, patterns, representations and controls mean |
+| [docs/styling.md](docs/styling.md) | Themes, typography, spacing and defaults through Mantine |
+| [docs/composition.md](docs/composition.md) | How the pieces fit together |
+| `npm run gallery` | Motif Studio: every component live, under several Mantine configurations |
 
 ## Develop
 
 `dist/` is committed, so installing needs no build. After changing `src/`,
-run `npm run build` and commit `dist/`; `npm run check` (types, `dist/`
-current, gallery build) runs on every push.
+run `npm run build` and commit `dist/`. CI runs the checks in the table on
+every push, on Linux.
+
+| Check | Command |
+| --- | --- |
+| Types, `dist/` current, editor unit tests, gallery build | `npm run check` |
+| Python package | `cd python && uv run pytest` |
+| CUE library and examples | `cue vet` (see `.github/workflows/check.yml`) |
 
 To try a change inside an app before tagging, link it and keep one React:
 
@@ -51,5 +95,6 @@ and in the app's `vite.config.ts`:
 
     resolve: { dedupe: ["react", "react-dom", "@mantine/core", "@mantine/hooks"] }
 
-Release by tagging (`git tag v0.x.y && git push --tags`) and bumping the
-pin in the apps that adopt the change.
+Release by bumping the version, building `dist/`, tagging
+(`git tag v0.x.y && git push --tags`) and bumping the pin in the apps that
+adopt the change.

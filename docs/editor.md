@@ -1,0 +1,88 @@
+# The universal editor
+
+`UniversalEditor` (from `motif/editor`) edits any document through one
+component. It knows no domain: the host application loads the document,
+checks and renders drafts, and saves with its own authority. Motif never
+persists anything.
+
+## Host interface
+
+The host is five plain functions, of which only `load` is required.
+
+```ts
+type EditorHost = {
+  load: () => Promise<Editable>;
+  check?: (draft: Draft) => Promise<Finding[]>;
+  render?: (draft: Draft) => Promise<string>;      // Markdown for the preview
+  save?: (draft: Draft) => Promise<string | void>; // the host's authorized save
+  context?: () => Promise<Record<string, unknown>>;
+};
+type Draft = { content?: unknown; source?: string; presentation?: unknown };
+```
+
+`Editable` holds a title and any of `content` (value, JSON Schema, and
+the pointer its findings use), `source` (plain text), `presentation`
+(effective value, defaults, schema), `specification` (readable and raw
+CUE) and initial `findings`. The `labels` prop overrides item labels by
+field path, for example `{ "variables": "label" }`.
+
+## Tabs
+
+A tab appears only when the host supplies what it needs, so a plain
+Markdown document gets Source and Preview and nothing else.
+
+| Tab | Shown when | What it does |
+| --- | --- | --- |
+| Content | `content` | RJSF + Mantine form from the JSON Schema; field order as written; failed findings under their fields |
+| Source | `source` | Plain-text editing |
+| Specification | `specification` | The effective specification, readable and raw CUE, derived and never edited; every rule and requirement with its status |
+| Context | `host.context` | What the document can see, read-only |
+| Presentation | `presentation` | A form over the effective presentation; edits are saved as the override, the difference from the defaults |
+| Preview | `host.render`, or `source` | Rendered Markdown |
+
+## Findings
+
+Each finding has one of three statuses, and the editor shows each status
+differently.
+
+| Status | Meaning | Where it shows |
+| --- | --- | --- |
+| `failed` | CUE reported a violation | Under its field when the form draws it, else in a document-level alert |
+| `satisfied` | A named rule was evaluated and holds | Specification tab, header count |
+| `not_evaluated` | A plain-English requirement, or a rule a failure blocked, or an incomplete document | Specification tab, header count, and a notice that validation may be incomplete |
+
+RJSF never validates (`noValidate`): CUE is the only judge. RJSF uses Ajv's
+draft 2020-12 class because CUE exports that draft.
+
+## The Python package
+
+`motif` (in `python/`) wraps the `cue` CLI and has no other dependency.
+Data is JSON unified at a package's root, so `{"plan": {...}}` fills the
+package's `plan` field. The table lists its whole surface.
+
+| Call | Returns |
+| --- | --- |
+| `load(path)` | A `Spec` for a package directory (inside a CUE module) or a `.cue` file |
+| `spec.validate(data, partial=False)` | Failed findings, plus a status for each rule under `<root>.#rules` |
+| `spec.export(expression, data)` | The concrete value as JSON, defaults filled in |
+| `spec.schema(definition)` | JSON Schema, for editing only |
+| `spec.effective(definition)` | `{"cue", "readable", "rules"}`: evaluated CUE and an outline |
+| `spec.render(expression, data)` | Text, typically from `text/template` |
+| `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached |
+| `fmt(source)` | `cue fmt` output |
+
+A rule is any field of a `#rules` struct. When a value fails, CUE does
+not evaluate what depends on it, and the CLI cannot say which rules ran;
+so after any failure outside a rule, every unreported rule is
+`not_evaluated` and a document-level `not_evaluated` finding says that
+validation may be incomplete.
+
+## Example
+
+`examples/universal-editor` runs a synthetic research plan, a synthetic
+codebook and a Markdown note through the same editor; only the server's
+`DOCUMENTS` table differs between them.
+
+    cd examples/universal-editor
+    uv run --project ../../python python server.py &
+    npx vite --config web/vite.config.ts    # http://localhost:61061
