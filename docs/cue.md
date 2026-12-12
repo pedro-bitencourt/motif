@@ -29,7 +29,7 @@ The table lists what `cue def --out jsonschema` keeps and loses.
 | Defaults (`*x`) | Dropped | `export` fills them; the presentation form starts from the exported value |
 | Conditionals (`if done {evidence!: ...}`) | Dropped | CUE reports the missing field as a finding under it |
 | Rules (`#rules`, hidden fields) and `error()` messages | Dropped | Findings from `validate` |
-| Field order | Lost: alphabetical | The editor orders every object, including array items, as the document writes them |
+| Field order | Lost: alphabetical | The editor's form and `effective`'s readable outline order every object, including array items, as the document writes them |
 | Comments | Become `description`, and can attach to the wrong node | Separate a file comment from a definition with a blank line |
 | Pattern constraints with named fields | Wrapped in `allOf: [{type: object}, {...}]`; a form then draws a "Key" box per named field | The editor merges such `allOf` parts |
 | A pattern constraint's fields on named properties | Dropped | Repeat the shape on each named field (`S & {...}`) |

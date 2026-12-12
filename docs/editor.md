@@ -67,7 +67,7 @@ package's `plan` field. The table lists its whole surface.
 | `spec.validate(data, partial=False)` | Failed findings, plus a status for each rule under `<root>.#rules` |
 | `spec.export(expression, data)` | The concrete value as JSON, defaults filled in |
 | `spec.schema(definition)` | JSON Schema, for editing only |
-| `spec.effective(definition)` | `{"cue", "readable", "rules"}`: evaluated CUE and an outline |
+| `spec.effective(definition, data=None)` | `{"cue", "readable", "rules"}`: evaluated CUE and an outline, its fields in the order the document in `data` writes them (as the form orders them), then the rest alphabetically |
 | `spec.render(expression, data)` | Text, typically from `text/template` |
 | `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached. When anything in the enclosing value fails, even an unrelated rule, CUE exports nothing under it; the specification's requirements and the data's own are then reported as written |
 | `fmt(source)` | `cue fmt` output |

@@ -85,13 +85,18 @@ class Spec:
             raise CueError(findings(stderr), stderr)
         return json.loads(stdout)
 
-    def effective(self, definition: str) -> dict:
-        """The composed definition: raw CUE, plus a readable outline. A derived view, never edited."""
+    def effective(self, definition: str, data: Any = None) -> dict:
+        """The composed definition: raw CUE, plus a readable outline. A derived view, never edited.
+
+        The outline lists fields in the order the document at `definition` in
+        `data` writes them, as the editor's form does; fields it lacks follow,
+        alphabetically (CUE's JSON Schema export gives no declaration order).
+        """
         stdout, stderr, code = self.run("eval", "-e", definition)
         if code:
             raise CueError(findings(stderr), stderr)
         rules = self.rules(definition)
-        readable = outline(self.schema(definition))
+        readable = outline(self.schema(definition), _value(data, definition))
         if rules:
             readable += "\nRules (checked by CUE): " + ", ".join(rules) + "\n"
         return {"cue": stdout, "readable": readable, "rules": rules}
@@ -148,11 +153,36 @@ class Spec:
                 for id, text in found.items()]
 
 
-def _at(data: Any, path: str) -> dict:
-    """The value at a CUE path in plain JSON data, when it is a map of texts; else empty."""
+def _value(data: Any, path: str) -> Any:
+    """The value at a CUE path in plain JSON data, or None."""
     for part in re.findall(r'"(?:[^"\\]|\\.)*"|[^.]+', path):
         data = data.get(part.strip('"')) if isinstance(data, dict) else None
+    return data
+
+
+def _at(data: Any, path: str) -> dict:
+    """The value at a CUE path in plain JSON data, when it is a map of texts; else empty."""
+    data = _value(data, path)
     return {k: v for k, v in data.items() if isinstance(v, str)} if isinstance(data, dict) else {}
+
+
+def _orders(data: Any, path: str = "", out: dict | None = None) -> dict[str, list[str]]:
+    """Field order as a document writes it, by path without indices ("lines/sku" -> ...).
+
+    Every object at one path, across all list items, shares one order: the union
+    of their keys, first seen first. The editor's form orders fields the same way.
+    """
+    out = {} if out is None else out
+    if isinstance(data, list):
+        for item in data:
+            _orders(item, path, out)
+    elif isinstance(data, dict):
+        keys = out.setdefault(path, [])
+        for k, v in data.items():
+            if k not in keys:
+                keys.append(k)
+            _orders(v, f"{path}/{k}" if path else k, out)
+    return out
 
 
 def fmt(source: str, cue: str = "cue") -> str:
@@ -193,10 +223,15 @@ def findings(stderr: str) -> list[Finding]:
     return [f for f in found if not (f.message == "field not allowed" and deeper(f.path)) and not alternative(f)]
 
 
-def outline(schema: dict) -> str:
-    """A readable outline of a JSON Schema: one line per field, nested by indentation."""
+def outline(schema: dict, document: Any = None) -> str:
+    """A readable outline of a JSON Schema: one line per field, nested by indentation.
+
+    Fields follow their order in `document` (an instance, as written); the rest
+    keep the schema's alphabetical order after them.
+    """
     defs = schema.get("$defs", {})
     lines: list[str] = []
+    orders = _orders(document)
 
     def resolve(s):
         s = dict(s)
@@ -227,17 +262,20 @@ def outline(schema: dict) -> str:
             return "text" + (", non-empty" if s.get("minLength") else "") + (f", matching {s['pattern']}" if "pattern" in s else "")
         return {"object": "record", "integer": "whole number", "number": "number", "boolean": "yes/no"}.get(t, str(t))
 
-    def walk(s, depth, seen):
+    def walk(s, depth, seen, path=""):
         s = resolve(s)
         while s.get("type") == "array":
             s = resolve(s.get("items", {}))
-        for name, sub in s.get("properties", {}).items():
+        written = orders.get(path, [])
+        properties = sorted(s.get("properties", {}).items(),
+                            key=lambda p: written.index(p[0]) if p[0] in written else len(written))
+        for name, sub in properties:
             req = " (required)" if name in s.get("required", []) else ""
             desc = f" - {resolve(sub)['description']}" if resolve(sub).get("description") else ""
             lines.append(f"{'  ' * depth}{name}: {kind(sub)}{req}{desc}")
             ref = sub.get("$ref") or sub.get("items", {}).get("$ref")
             if ref not in seen:
-                walk(sub, depth + 1, seen | {ref} if ref else seen)
+                walk(sub, depth + 1, seen | {ref} if ref else seen, f"{path}/{name}" if path else name)
         extra = s.get("additionalProperties")
         if isinstance(extra, dict) and not s.get("properties"):
             lines.append(f"{'  ' * depth}any name: {kind(extra)}")

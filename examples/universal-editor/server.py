@@ -59,7 +59,7 @@ def load(id):
     if "spec" not in d:
         return {"title": d["title"], "source": stored(id)}
     spec, data = motif.load(HERE / d["spec"]), stored(id)
-    effective = spec.effective(d["content"])
+    effective = spec.effective(d["content"], data)
     return {
         "title": d["title"],
         "content": {"value": data[d["content"]], "schema": spec.schema(d["content"]), "pointer": "/" + d["content"]},

@@ -188,3 +188,13 @@ def test_data_supplied_requirements_survive_an_unrelated_failure(spec):
         data = changed(lambda o: (edit(o), broken(o)))
         found = spec.requirements("order.requirements", data)
         assert {f.rule for f in found} == ok and all(f.status == NOT_EVALUATED for f in found)
+
+
+def test_readable_outline_follows_the_documents_field_order(spec):
+    def names(readable):
+        return [line.split(":")[0] for line in readable.splitlines() if line and not line.startswith("Rules")]
+    written = names(spec.effective("order", GOOD)["readable"])
+    # As written first (customer, lines; sku, quantity, price), then the rest alphabetically.
+    assert written[:5] == ["customer", "lines", "  sku", "  quantity", "  price"]
+    assert [n for n in written if not n.startswith(" ")][:6] == ["customer", "lines", "budget", "express", "note", "requirements"]
+    assert names(spec.effective("order")["readable"])[:2] == ["budget", "customer"]  # no document: alphabetical
