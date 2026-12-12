@@ -1,0 +1,130 @@
+import copy
+from pathlib import Path
+
+import pytest
+
+import motif
+from motif.cue import FAILED, NOT_EVALUATED, SATISFIED, Finding, findings
+
+FIXTURES = Path(__file__).parent / "fixtures"
+GOOD = {"order": {"customer": "Ada", "lines": [{"sku": "ABC-1", "quantity": 2, "price": 10},
+                                               {"sku": "XYZ-2", "quantity": 1, "price": 5}]}}
+
+
+@pytest.fixture(scope="module")
+def spec():
+    return motif.load(FIXTURES / "order")
+
+
+def changed(edit):
+    data = copy.deepcopy(GOOD)
+    edit(data["order"])
+    return data
+
+
+def by(found, status):
+    return [f for f in found if f.status == status]
+
+
+def test_load_finds_the_module_and_rejects_missing_paths(spec):
+    assert spec.module == FIXTURES
+    with pytest.raises(FileNotFoundError):
+        motif.load(FIXTURES / "nothing")
+
+
+def test_valid_document_satisfies_every_named_rule(spec):
+    found = spec.validate(GOOD)
+    assert not by(found, FAILED) and not by(found, NOT_EVALUATED)
+    assert {f.rule for f in by(found, SATISFIED)} == {"unique_skus", "within_budget"}
+
+
+def test_field_failure_has_path_and_pointer(spec):
+    found = spec.validate(changed(lambda o: o["lines"][1].update(sku="bad")))
+    failed = by(found, FAILED)
+    assert [f.pointer for f in failed] == ["/order/lines/1/sku"]
+    assert "does not match" in failed[0].message or "invalid value" in failed[0].message
+
+
+def test_rule_failure_names_the_rule_and_others_are_still_satisfied(spec):
+    found = spec.validate(changed(lambda o: o.update(budget=10)))
+    assert [(f.path, f.rule) for f in by(found, FAILED)] == [("order", "within_budget")]
+    assert [f.rule for f in by(found, SATISFIED)] == ["unique_skus"]
+    assert not by(found, NOT_EVALUATED)  # a failed rule blocks nothing else
+
+
+def test_masked_errors_are_not_evaluated_never_absent(spec):
+    def edit(o):  # an element error, four lines (MaxItems 3) and a duplicate sku
+        o["lines"] = [{"sku": "ABC-1", "quantity": 0, "price": 1}, *[{"sku": "ABC-1", "quantity": 1, "price": 1}] * 3]
+    found = spec.validate(changed(edit))
+    assert [f.pointer for f in by(found, FAILED)] == ["/order/lines/0/quantity"]  # CUE reports only this
+    blocked = by(found, NOT_EVALUATED)
+    assert {f.rule for f in blocked} == {"unique_skus", "within_budget", ""}
+    assert any(f.path == "" and "may be incomplete" in f.message for f in blocked)
+
+
+def test_partial_documents_skip_missing_fields_and_incomplete_rules(spec):
+    found = spec.validate({"order": {"customer": "Ada"}}, partial=True)
+    assert not by(found, FAILED)
+    assert {f.rule for f in by(found, NOT_EVALUATED)} == {"unique_skus", "within_budget"}
+    assert "required" in spec.validate({"order": {"customer": "Ada"}})[0].message
+
+
+def test_requirements_are_carried_never_evaluated_with_assessments_attached(spec):
+    found = spec.requirements("order.requirements", GOOD, [{"requirement": "tone.brief", "verdict": "met", "by": "a reviewer"}])
+    assert {f.rule: f.status for f in found} == {"tone.polite": NOT_EVALUATED, "tone.brief": NOT_EVALUATED}
+    assert next(f for f in found if f.rule == "tone.brief").assessment["verdict"] == "met"
+    assert "/order/requirements/tone.polite" in [f.pointer for f in found]
+
+
+def test_requirements_still_reported_when_the_document_fails(spec):
+    found = spec.requirements("order.requirements", changed(lambda o: o.update(customer="")))
+    assert len(found) == 2 and all(f.status == NOT_EVALUATED for f in found)
+
+
+def test_conflicting_requirement_fragments_fail():
+    found = motif.load(FIXTURES / "clash").validate()
+    assert found[0].status == FAILED and found[0].pointer == "/requirements/tone.polite"
+    assert "conflicting values" in found[0].message
+
+
+def test_export_fills_defaults_and_render_uses_text_template(spec):
+    order = spec.export("order", GOOD)
+    assert order["budget"] == 100 and order["express"] is False
+    assert spec.render("summary", GOOD).strip() == "Ada: 2 line(s)"
+    with pytest.raises(motif.CueError) as error:
+        spec.render("summary", changed(lambda o: o.update(customer="")))
+    assert error.value.findings[0].pointer == "/order/customer"
+
+
+def test_schema_is_structure_and_effective_is_a_derived_view(spec):
+    schema = spec.schema("#Order")
+    assert schema["required"] == ["customer", "lines"] and schema["properties"]["lines"]["maxItems"] == 3
+    effective = spec.effective("order")
+    assert "#rules" in effective["cue"] and effective["rules"] == ["unique_skus", "within_budget"]
+    assert "lines: list of Line, at most 3 (required)" in effective["readable"]
+    assert "quantity: whole number (required)" in effective["readable"]
+
+
+def test_a_single_file_loads_too():
+    spec = motif.load(FIXTURES / "single.cue")
+    assert spec.export("greeting", {"greeting": {"name": "Ada"}})["text"] == "Hello, Ada."
+
+
+def test_union_alternatives_are_reduced_to_the_one_that_matched(spec):
+    note = {"title": "Notes", "blocks": [{"kind": "table", "header": ["a", "b"], "rows": [["1"]]}]}
+    failed = by(spec.validate(changed(lambda o: o.update(note=note))), FAILED)
+    assert [(f.pointer, f.rule) for f in failed] == [("/order/note/blocks/0", "shape")]
+
+
+def test_parser_drops_position_lines_and_cascades():
+    stderr = ('a.b: 2 errors in empty disjunction:\na.b.0: field not allowed:\n    ./x.cue:1:1\n'
+              'a.b.0.c: invalid value "" (out of bound !=""):\n    ./x.cue:2:2\na._n: invalid value 4 (out of bound <=3):\n')
+    assert findings(stderr) == [Finding(FAILED, "a.b.0.c", 'invalid value "" (out of bound !="")'),
+                                Finding(FAILED, "a", "invalid value 4 (out of bound <=3)", "_n")]
+    assert Finding(FAILED, 'x."a/b~c".d').pointer == "/x/a~1b~0c/d"
+
+
+def test_fmt_formats_and_reports_syntax_errors():
+    assert motif.fmt("a:   1\n") == "a: 1\n"
+    with pytest.raises(motif.CueError):
+        motif.fmt("a: {\n")

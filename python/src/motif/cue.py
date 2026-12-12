@@ -1,0 +1,232 @@
+"""The whole CUE integration: run the CLI, report findings, carry requirements.
+
+A Spec is a CUE package directory (inside a module, so imports resolve) or a
+single .cue file. Data is JSON unified at the package root: {"plan": {...}}
+fills the package's `plan` field. Composition happens in CUE, never here.
+"""
+from __future__ import annotations
+
+import json
+import re
+import subprocess
+from dataclasses import asdict, dataclass
+from pathlib import Path
+from typing import Any
+
+FAILED, SATISFIED, NOT_EVALUATED = "failed", "satisfied", "not_evaluated"
+BLOCKED = "Not evaluated: another value failed, and CUE does not evaluate what depends on a failed value."
+INCOMPLETE = "Not evaluated: the document is incomplete."
+
+
+@dataclass(frozen=True)
+class Finding:
+    status: str                 # failed | satisfied | not_evaluated
+    path: str = ""              # CUE path ("" = the whole document)
+    message: str = ""
+    rule: str = ""              # a #rules name, a hidden field, or a requirement id
+    assessment: Any = None      # an outside assessment, attached as data, never produced here
+
+    @property
+    def pointer(self) -> str:   # JSON Pointer, for editors
+        parts = re.findall(r'"(?:[^"\\]|\\.)*"|[^.]+', self.path)
+        return "".join("/" + p.strip('"').replace("~", "~0").replace("/", "~1") for p in parts)
+
+    def json(self) -> dict:
+        return {**asdict(self), "pointer": self.pointer}
+
+
+class CueError(Exception):
+    def __init__(self, findings: list[Finding], stderr: str = ""):
+        super().__init__("; ".join(f"{f.path}: {f.message}" if f.path else f.message for f in findings) or stderr)
+        self.findings = findings
+
+
+def load(path: str | Path, cue: str = "cue") -> Spec:
+    path = Path(path).resolve()
+    if not path.exists():
+        raise FileNotFoundError(path)
+    module = next((p for p in [path, *path.parents] if (p / "cue.mod").is_dir()), None)
+    return Spec(path, module, cue)
+
+
+@dataclass(frozen=True)
+class Spec:
+    path: Path
+    module: Path | None = None
+    cue: str = "cue"
+
+    def run(self, *args: str, data: Any = None) -> tuple[str, str, int]:
+        cwd = self.module or (self.path if self.path.is_dir() else self.path.parent)
+        target = "./" + str(self.path.relative_to(cwd)) if self.path.is_dir() else str(self.path)
+        extra = ["json:", "-"] if data is not None else []
+        r = subprocess.run([self.cue, *args, target, *extra], cwd=cwd, capture_output=True, text=True,
+                           input=None if data is None else json.dumps(data))
+        return r.stdout, r.stderr, r.returncode
+
+    def _export(self, expression: str | None, data: Any = None, out: str = "json") -> Any:
+        stdout, stderr, code = self.run("export", "--out", out, *(["-e", expression] if expression else []), data=data)
+        if code:
+            raise CueError(findings(stderr), stderr)
+        return json.loads(stdout) if out == "json" else stdout
+
+    def export(self, expression: str | None = None, data: Any = None) -> Any:
+        """The concrete value, defaults filled in, as JSON."""
+        return self._export(expression, data)
+
+    def render(self, expression: str, data: Any = None) -> str:
+        """A text field, typically produced by CUE's text/template."""
+        return self._export(expression, data, out="text")
+
+    def schema(self, definition: str) -> dict:
+        """JSON Schema of a definition: structure for an editor, never the contract."""
+        stdout, stderr, code = self.run("def", "-e", definition, "--out", "jsonschema")
+        if code:
+            raise CueError(findings(stderr), stderr)
+        return json.loads(stdout)
+
+    def effective(self, definition: str) -> dict:
+        """The composed definition: raw CUE, plus a readable outline. A derived view, never edited."""
+        stdout, stderr, code = self.run("eval", "-e", definition)
+        if code:
+            raise CueError(findings(stderr), stderr)
+        rules = self.rules(definition)
+        readable = outline(self.schema(definition))
+        if rules:
+            readable += "\nRules (checked by CUE): " + ", ".join(rules) + "\n"
+        return {"cue": stdout, "readable": readable, "rules": rules}
+
+    def rules(self, expression: str) -> list[str]:
+        """Names of the rules under `expression.#rules` (empty when it has none)."""
+        try:
+            return self._export(f"[for k, _ in ({expression}).#rules {{k}}]")
+        except CueError:
+            return []
+
+    def validate(self, data: Any = None, partial: bool = False) -> list[Finding]:
+        """Every failure CUE reports, and a status for each named rule of each root in `data`.
+
+        A rule not reported as failed is satisfied only when nothing it may depend
+        on failed; otherwise it is not evaluated, never silently absent.
+        """
+        _, stderr, _ = self.run("eval", "-E", f"-c={str(not partial).lower()}", data=data)
+        failed = findings(stderr)
+        blocking = any(not f.rule for f in failed)
+        out = list(failed)
+        for root in data if isinstance(data, dict) else ():
+            for rule in self.rules(root):
+                if any(f.rule == rule and f.path == root for f in failed):
+                    continue
+                status, message = (NOT_EVALUATED, BLOCKED) if blocking else (SATISFIED, "")
+                if partial and not blocking:
+                    try:
+                        self._export(f"{root}.#rules.{rule}", data)
+                    except CueError:
+                        status, message = NOT_EVALUATED, INCOMPLETE
+                out.append(Finding(status, root, message, rule))
+        if blocking:
+            out.append(Finding(NOT_EVALUATED, "", "Validation may be incomplete: constraints that depend on a "
+                               "failed value were not evaluated. Fix the failures and check again."))
+        return out
+
+    def requirements(self, expression: str, data: Any = None, assessments: list[dict] = ()) -> list[Finding]:
+        """Plain-English requirements at `expression`, each not evaluated, with any outside assessment attached."""
+        try:
+            found = self._export(expression, data)
+        except CueError:  # the document fails elsewhere: report the specification's own requirements
+            found = self._export(expression)
+        by_id = {a["requirement"]: a for a in assessments}
+        return [Finding(NOT_EVALUATED, f'{expression}."{id}"', text, id, by_id.get(id)) for id, text in found.items()]
+
+
+def fmt(source: str, cue: str = "cue") -> str:
+    r = subprocess.run([cue, "fmt", "-"], input=source, capture_output=True, text=True)
+    if r.returncode:
+        raise CueError([Finding(FAILED, "", r.stderr.strip())], r.stderr)
+    return r.stdout
+
+
+_LINE = re.compile(r"(\S+): (.*?):?$")
+_RULE = re.compile(r"\.#rules\.(\w+)(?:\.\d+)*$|(?:^|\.)(_\w+)(?:\.\d+)*$")
+_BIG = re.compile(r"invalid value (\[.*\]|\{.*\}) \(")
+
+
+def findings(stderr: str) -> list[Finding]:
+    """CUE's error text as failed findings: one per path and message, cascades dropped."""
+    found: list[Finding] = []
+    for line in stderr.splitlines():
+        m = _LINE.match(line)
+        if not m or line.startswith(" ") or re.search(r"errors? in empty disjunction|error in call to", m[2]):
+            continue  # position lines and CUE's own summaries of cascades
+        path, message = m[1], _BIG.sub(lambda v: f"invalid {'list' if v[1][0] == '[' else 'struct'} (", m[2])
+        rule = _RULE.search(path)
+        f = Finding(FAILED, path[: rule.start()] if rule else path, message, (rule[1] or rule[2]) if rule else "")
+        if f not in found:
+            found.append(f)
+    # A failed disjunction reports each alternative. Keep the alternative that got
+    # furthest: drop "field not allowed" over a deeper failure, and discriminator
+    # conflicts at a path whose parent has a failure of its own.
+    def deeper(p):
+        return any(g.path.startswith(p + ".") for g in found)
+
+    def alternative(f):
+        parent = f.path.rpartition(".")[0]
+        siblings = [g for g in found if g.path == f.path and g.message.startswith("conflicting values")]
+        return (not f.rule and len(siblings) > 1 and f in siblings
+                and any(g not in siblings and (g.path == parent or g.path.startswith(parent + ".")) for g in found))
+    return [f for f in found if not (f.message == "field not allowed" and deeper(f.path)) and not alternative(f)]
+
+
+def outline(schema: dict) -> str:
+    """A readable outline of a JSON Schema: one line per field, nested by indentation."""
+    defs = schema.get("$defs", {})
+    lines: list[str] = []
+
+    def resolve(s):
+        s = dict(s)
+        parts = s.pop("allOf", [])
+        if "$ref" in s:
+            parts = [defs.get(s.pop("$ref").rsplit("/", 1)[-1], {}), *parts]
+        for part in map(resolve, parts):
+            s = {**part, **s, "properties": {**part.get("properties", {}), **s.get("properties", {})},
+                 "required": [*part.get("required", []), *s.get("required", [])]}
+        return s
+
+    def kind(s):
+        if "$ref" in s:
+            return s["$ref"].rsplit("/", 1)[-1]
+        s = resolve(s)
+        if "enum" in s:
+            return "one of " + ", ".join(json.dumps(v) for v in s["enum"])
+        if "const" in s:
+            return json.dumps(s["const"])
+        if "anyOf" in s or "oneOf" in s:
+            return "either " + " | ".join(kind(a) for a in s.get("anyOf", s.get("oneOf")))
+        t = s.get("type", "any")
+        if t == "array":
+            bounds = [f"at least {s['minItems']}" if "minItems" in s else "", f"at most {s['maxItems']}" if "maxItems" in s else "",
+                      "unique" if s.get("uniqueItems") else ""]
+            return "list of " + kind(s.get("items", {})) + "".join(f", {b}" for b in bounds if b)
+        if t == "string":
+            return "text" + (", non-empty" if s.get("minLength") else "") + (f", matching {s['pattern']}" if "pattern" in s else "")
+        return {"object": "record", "integer": "whole number", "number": "number", "boolean": "yes/no"}.get(t, str(t))
+
+    def walk(s, depth, seen):
+        s = resolve(s)
+        while s.get("type") == "array":
+            s = resolve(s.get("items", {}))
+        for name, sub in s.get("properties", {}).items():
+            req = " (required)" if name in s.get("required", []) else ""
+            desc = f" - {resolve(sub)['description']}" if resolve(sub).get("description") else ""
+            lines.append(f"{'  ' * depth}{name}: {kind(sub)}{req}{desc}")
+            ref = sub.get("$ref") or sub.get("items", {}).get("$ref")
+            if ref not in seen:
+                walk(sub, depth + 1, seen | {ref} if ref else seen)
+        extra = s.get("additionalProperties")
+        if isinstance(extra, dict) and not s.get("properties"):
+            lines.append(f"{'  ' * depth}any name: {kind(extra)}")
+
+    walk(schema, 0, frozenset())
+    named = [f"{name}: {kind(resolve(d))}" for name, d in sorted(defs.items()) if not resolve(d).get("properties")]
+    if named:
+        lines += ["", "Where " + "; ".join(named)]
+    return "\n".join(lines) + "\n"
