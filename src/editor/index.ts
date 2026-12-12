@@ -1,5 +1,5 @@
 // motif/editor: the universal editor. A separate entry point, so `motif`
-// alone never pulls RJSF, Ajv or marked.
+// alone never pulls RJSF, Ajv or react-markdown.
 export {
   UniversalEditor, type Draft, type Editable, type EditorHost, type UniversalEditorProps,
 } from "./UniversalEditor";

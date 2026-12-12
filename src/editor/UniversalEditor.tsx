@@ -9,7 +9,7 @@ import Form from "@rjsf/mantine";
 import type { RJSFSchema } from "@rjsf/utils";
 import { customizeValidator } from "@rjsf/validator-ajv8";
 import Ajv2020 from "ajv/dist/2020.js";
-import { marked } from "marked";
+import Markdown from "react-markdown";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Facts } from "../Facts";
 import {
@@ -155,8 +155,10 @@ export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEdito
       </Tabs.Panel>}
 
       <Tabs.Panel value="preview" pt="md">
-        <Paper withBorder p="lg" className="motif-editor-preview"
-          dangerouslySetInnerHTML={{ __html: marked.parse(host.render ? preview : draft.source ?? doc.source ?? "") as string }} />
+        {/* react-markdown renders no raw HTML, so a document cannot inject script. */}
+        <Paper withBorder p="lg" className="motif-editor-preview">
+          <Markdown>{host.render ? preview : draft.source ?? doc.source ?? ""}</Markdown>
+        </Paper>
       </Tabs.Panel>
     </Tabs>
   </Stack>;

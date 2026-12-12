@@ -55,7 +55,7 @@ import "motif/styles.css"; // optional defaults; your own CSS wins
 
 Mantine and React are peer dependencies. The editor's peers (`@rjsf/core`,
 `@rjsf/mantine`, `@rjsf/utils`, `@rjsf/validator-ajv8`, `@mantine/dates`,
-`ajv`, `marked`) are optional and needed only by `motif/editor`.
+`ajv`, `react-markdown`) are optional and needed only by `motif/editor`.
 
 The Python package needs Python 3.12 and the `cue` binary (v0.18):
 

@@ -1,6 +1,6 @@
 {
   "name": "motif",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "A lightweight, deterministic environment for specifying, composing, presenting and editing structured information",
   "private": true,
   "type": "module",
@@ -36,8 +36,8 @@
     "@rjsf/utils": "^6.11.1",
     "@rjsf/validator-ajv8": "^6.11.1",
     "ajv": "^8.0.0",
-    "marked": "^17.0.0",
-    "react": "^19.0.0"
+    "react": "^19.0.0",
+    "react-markdown": "^10.0.0"
   },
   "peerDependenciesMeta": {
     "@mantine/dates": {
@@ -58,7 +58,7 @@
     "ajv": {
       "optional": true
     },
-    "marked": {
+    "react-markdown": {
       "optional": true
     }
   },
@@ -76,9 +76,9 @@
     "@types/react-dom": "^19.3.0",
     "ajv": "^8.20.0",
     "dayjs": "^1.11.23",
-    "marked": "^17.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "react-markdown": "^10.1.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.1"
   }
