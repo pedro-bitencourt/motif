@@ -1,0 +1,48 @@
+{
+  "plan": {
+    "title": "Bike-share and commuting",
+    "period": "Spring 2027",
+    "objective": "Measure how a new bike-share network changes commuting choices,\nand circulate a first draft with credible estimates.",
+    "priorities": [
+      "Clean the trip records",
+      "Settle the identification strategy",
+      "Draft the results section"
+    ],
+    "workstreams": [
+      {
+        "name": "Data",
+        "objective": "Build an audited panel of trips and stations.",
+        "milestones": [
+          {"title": "Trip records cleaned and documented", "due": "2027-03-15", "done": true, "evidence": "Release v0.2 of the trip panel"},
+          {"title": "Station panel matched to census tracts", "due": "2027-03-31"}
+        ]
+      },
+      {
+        "name": "Identification",
+        "objective": "Use the staggered roll-out of stations to identify effects on commuting.",
+        "milestones": [
+          {"title": "Roll-out timing shown to be unrelated to pre-trends", "due": "2027-04-15"},
+          {"title": "Main event-study estimates", "due": "2027-04-30"}
+        ],
+        "notes": [
+          {"title": "Candidate controls", "blocks": [
+            {"kind": "table", "header": ["Control", "Source"], "rows": [["Weather", "Public records"], ["Transit strikes", "News archive"]]}
+          ]}
+        ]
+      },
+      {
+        "name": "Writing",
+        "objective": "Turn the estimates into a draft a reader can follow.",
+        "milestones": [
+          {"title": "First full draft circulated", "due": "2027-05-31"}
+        ]
+      }
+    ],
+    "deferred": ["Welfare calculation"]
+  },
+  "personal": {
+    "sections": {"workstreams": {"divider": true}},
+    "number_sections": true
+  },
+  "context": {"today": "2027-04-02", "project": "Bike-share study", "owner": "A. Researcher"}
+}

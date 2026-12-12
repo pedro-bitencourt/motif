@@ -1,0 +1,83 @@
+// Unit tests of the editor's pure helpers: node --test test/
+/// <reference types="node" />
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import {
+  difference, type Finding, itemLabel, normalize, place, summarize, tabsFor, uiFor, within,
+} from "../src/editor/schema.ts";
+
+test("normalize merges a pattern-constraint allOf so named fields are not free-form keys", () => {
+  const schema = normalize({
+    type: "object",
+    properties: {
+      sections: { allOf: [{ type: "object" }, { additionalProperties: false, properties: { intro: { type: "object" } } }] },
+    },
+  });
+  const sections = schema.properties.sections;
+  assert.equal(sections.allOf, undefined);
+  assert.equal(sections.additionalProperties, false);
+  assert.deepEqual(Object.keys(sections.properties), ["intro"]);
+  assert.equal(sections.properties.intro.title, "Intro");
+  assert.equal(sections.title, "Sections");
+});
+
+test("normalize leaves unions and references alone", () => {
+  const union = { allOf: [{ $ref: "#/$defs/A" }, { type: "object" }] };
+  assert.deepEqual(normalize(union).allOf, union.allOf);
+});
+
+test("item labels come from declared titles or names, then overrides, never name-index", () => {
+  assert.equal(itemLabel("workstreams", { name: "Data" }, 3), "Data");
+  assert.equal(itemLabel("milestones", { title: "Draft circulated" }, 0), "Draft circulated");
+  assert.equal(itemLabel("rows", { x: 1 }, 4), "Item 5");
+  assert.equal(itemLabel("variables", { name: "a", label: "Age" }, 0, { variables: "label" }), "Age");
+  assert.equal(itemLabel("variables", { name: "a" }, 1, { variables: (v, i) => `${i}: ${v.name}` }), "1: a");
+  assert.ok(itemLabel("x", { title: "y".repeat(200) }, 0).length <= 80);
+});
+
+test("uiFor keeps written order, uses text areas for multi-line text and labels items", () => {
+  const ui = uiFor({ title: "T", objective: "a\nb", workstreams: [{ name: "Data", milestones: [{ title: "M" }] }], tags: ["x"] });
+  assert.deepEqual(ui["ui:order"], ["title", "objective", "workstreams", "tags", "*"]);
+  assert.equal(ui.objective["ui:widget"], "textarea");
+  assert.equal(ui.workstreams.items({ name: "Data" }, 0)["ui:title"], "Data");
+  assert.equal(ui.workstreams.items({ name: "Data" }, 0).milestones.items({ title: "M" }, 0)["ui:title"], "M");
+  assert.equal(ui.tags.items("x", 0)["ui:label"], false);
+});
+
+const findings: Finding[] = [
+  { status: "failed", pointer: "/plan/workstreams/0/name", message: "empty" },
+  { status: "failed", pointer: "/plan/workstreams/0/gone", message: "required but not present" },
+  { status: "failed", pointer: "/plan", message: "too many", rule: "limit" },
+  { status: "satisfied", pointer: "/plan", message: "", rule: "unique" },
+  { status: "not_evaluated", pointer: "/plan/requirements/a", message: "Plain", rule: "a" },
+  { status: "failed", pointer: "/view/sections/x", message: "field not allowed" },
+];
+
+test("place puts failed findings under fields the form draws, and nothing else", () => {
+  const data = { workstreams: [{ name: "" }] };
+  const { errors, placed } = place(findings, data, "/plan");
+  assert.deepEqual(errors.workstreams[0].name.__errors, ["empty"]);
+  assert.deepEqual(errors.workstreams[0].gone.__errors, ["required but not present"]);
+  assert.equal(placed.length, 2);
+  assert.equal(within("/plan", "/plan"), "");
+  assert.equal(within("/planned", "/plan"), undefined);
+});
+
+test("summarize counts statuses and flags incomplete validation", () => {
+  assert.deepEqual(summarize(findings), { failed: 4, satisfied: 1, not_evaluated: 1, incomplete: true });
+  assert.equal(summarize(findings.filter(f => f.status !== "not_evaluated")).incomplete, false);
+});
+
+test("difference keeps only what differs from the defaults", () => {
+  const defaults = { number_sections: false, sections: { a: { visible: true, order: 1 }, b: { visible: true, order: 2 } } };
+  const edited = { number_sections: true, sections: { a: { visible: true, order: 1 }, b: { visible: false, order: 2 } } };
+  assert.deepEqual(difference(edited, defaults), { number_sections: true, sections: { b: { visible: false } } });
+  assert.equal(difference(defaults, defaults), undefined);
+});
+
+test("tabs appear only for what the host supplies", () => {
+  assert.deepEqual(tabsFor({ source: "# Note" }, {}), ["source", "preview"]);
+  assert.deepEqual(tabsFor({ content: {}, specification: {}, presentation: {} }, { context: () => 0, render: () => 0 }),
+    ["content", "specification", "context", "presentation", "preview"]);
+  assert.deepEqual(tabsFor({ content: {} }, {}), ["content"]);
+});

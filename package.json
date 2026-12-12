@@ -4,28 +4,79 @@
   "description": "A small curated React library on Mantine, shared by Fieldbook and pedrOS",
   "private": true,
   "type": "module",
-  "sideEffects": ["*.css"],
+  "sideEffects": [
+    "*.css"
+  ],
   "exports": {
-    ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./editor": {
+      "types": "./dist/editor/index.d.ts",
+      "default": "./dist/editor/index.js"
+    },
     "./styles.css": "./dist/styles.css"
   },
-  "files": ["dist"],
+  "files": [
+    "dist"
+  ],
   "scripts": {
     "build": "node scripts/build.mjs dist",
-    "check": "tsc --noEmit && node scripts/build.mjs --check && ladle build --outDir build/gallery",
-    "gallery": "ladle serve"
+    "check": "tsc --noEmit && node scripts/build.mjs --check && npm test && ladle build --outDir build/gallery",
+    "gallery": "ladle serve",
+    "test": "node --test test/*.test.ts"
   },
   "peerDependencies": {
     "@mantine/core": "^9.9.0",
+    "@mantine/dates": "^9.9.0",
     "@mantine/hooks": "^9.9.0",
+    "@rjsf/core": "^6.11.1",
+    "@rjsf/mantine": "^6.11.1",
+    "@rjsf/utils": "^6.11.1",
+    "@rjsf/validator-ajv8": "^6.11.1",
+    "ajv": "^8.0.0",
+    "marked": "^17.0.0",
     "react": "^19.0.0"
+  },
+  "peerDependenciesMeta": {
+    "@mantine/dates": {
+      "optional": true
+    },
+    "@rjsf/core": {
+      "optional": true
+    },
+    "@rjsf/mantine": {
+      "optional": true
+    },
+    "@rjsf/utils": {
+      "optional": true
+    },
+    "@rjsf/validator-ajv8": {
+      "optional": true
+    },
+    "ajv": {
+      "optional": true
+    },
+    "marked": {
+      "optional": true
+    }
   },
   "devDependencies": {
     "@ladle/react": "^5.1.1",
     "@mantine/core": "^9.9.1",
+    "@mantine/dates": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "@rjsf/core": "^6.11.1",
+    "@rjsf/mantine": "^6.11.1",
+    "@rjsf/utils": "^6.11.1",
+    "@rjsf/validator-ajv8": "^6.11.1",
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "ajv": "^8.20.0",
+    "dayjs": "^1.11.23",
+    "marked": "^17.0.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "typescript": "^7.0.2",

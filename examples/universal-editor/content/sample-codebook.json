@@ -1,0 +1,15 @@
+{
+  "codebook": {
+    "title": "Household travel survey, wave 1",
+    "population": "Adults in sampled households of one metropolitan area",
+    "grain": "one respondent",
+    "key": "respondent_id",
+    "variables": [
+      {"name": "respondent_id", "label": "Respondent", "type": "string", "definition": "Survey-assigned identifier, unique within the wave."},
+      {"name": "commute_km", "label": "Commute distance", "type": "numeric", "unit": "km", "definition": "Self-reported one-way distance from home to the main workplace."},
+      {"name": "mode", "label": "Main mode", "type": "category", "definition": "Mode used for the longest leg of the usual commute.", "categories": [{"code": 1, "label": "Car"}, {"code": 2, "label": "Transit"}, {"code": 3, "label": "Bicycle"}, {"code": 4, "label": "Walk"}]},
+      {"name": "interview_date", "label": "Interview date", "type": "date", "definition": "Date the interview was completed."}
+    ]
+  },
+  "personal": {}
+}

@@ -1,0 +1,220 @@
+// UniversalEditor: one editor for any document, showing only the tabs the host
+// supplies what for. It knows no domain: the host loads the document, checks
+// and renders drafts (CUE behind a server, typically) and saves with its own
+// authority. Motif never persists anything.
+import {
+  Alert, Badge, Button, Code, Group, Paper, ScrollArea, SegmentedControl, Stack, Table, Tabs, Text, Textarea, Title,
+} from "@mantine/core";
+import Form from "@rjsf/mantine";
+import type { RJSFSchema } from "@rjsf/utils";
+import { customizeValidator } from "@rjsf/validator-ajv8";
+import Ajv2020 from "ajv/dist/2020.js";
+import { marked } from "marked";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Facts } from "../Facts";
+import {
+  difference, type Finding, type Labels, normalize, place, type Status, summarize, type Tab, tabsFor, uiFor,
+} from "./schema";
+
+/** What the host loads. Each part present adds its tab; nothing else is required. */
+export type Editable = {
+  title: string;
+  /** Structured content, edited by a form generated from its JSON Schema. `pointer`: where it sits in findings. */
+  content?: { value: unknown; schema: object; pointer?: string };
+  /** Plain text (Markdown), edited as source. */
+  source?: string;
+  /** Presentation policy: the effective value, the type's defaults, and their schema. Edits save as an override. */
+  presentation?: { value: unknown; defaults: unknown; schema: object; pointer?: string };
+  /** The effective specification, derived and never edited: a readable form and the raw CUE. */
+  specification?: { readable?: string; cue?: string };
+  findings?: Finding[];
+};
+
+/** The editor's whole state: what changed. The override holds only what differs from the defaults. */
+export type Draft = { content?: unknown; source?: string; presentation?: unknown };
+
+/** The host interface: plain functions. Only `load` is required. */
+export type EditorHost = {
+  load: () => Promise<Editable>;
+  check?: (draft: Draft) => Promise<Finding[]>;
+  /** Markdown for the preview. */
+  render?: (draft: Draft) => Promise<string>;
+  /** The host's authorized save. Absent: no save button. Returns a status line. */
+  save?: (draft: Draft) => Promise<string | void>;
+  context?: () => Promise<Record<string, unknown>>;
+};
+
+export type UniversalEditorProps = {
+  host: EditorHost;
+  /** Item labels by field path, e.g. { "workstreams/milestones": "title" }. */
+  labels?: Labels;
+  /** Milliseconds between the last edit and the check. */
+  debounce?: number;
+};
+
+// CUE exports JSON Schema draft 2020-12; RJSF's default Ajv knows draft-07.
+// RJSF never validates here (noValidate): CUE is the only judge.
+const validator = customizeValidator({ AjvClass: Ajv2020 as never });
+
+const TAB_LABELS: Record<Tab, string> = {
+  content: "Content", source: "Source", specification: "Specification", context: "Context",
+  presentation: "Presentation", preview: "Preview",
+};
+const STATUS: Record<Status, { label: string; color: string }> = {
+  failed: { label: "failed", color: "red" },
+  satisfied: { label: "satisfied", color: "green" },
+  not_evaluated: { label: "not evaluated", color: "gray" },
+};
+
+export function UniversalEditor({ host, labels, debounce = 350 }: UniversalEditorProps) {
+  const [doc, setDoc] = useState<Editable>();
+  const [draft, setDraft] = useState<Draft>({});
+  const [findings, setFindings] = useState<Finding[]>([]);
+  const [preview, setPreview] = useState("");
+  const [context, setContext] = useState<Record<string, unknown>>();
+  const [status, setStatus] = useState("");
+  const [tab, setTab] = useState<string | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+
+  useEffect(() => {
+    host.load().then(d => {
+      setDoc(d);
+      setFindings(d.findings ?? []);
+      setTab(tabsFor(d, host)[0] ?? null);
+      host.render?.({}).then(setPreview);
+    });
+    host.context?.().then(setContext);
+  }, [host]);
+
+  const edit = (change: Draft) => {
+    const next = { ...draft, ...change };
+    setDraft(next);
+    setStatus("");
+    clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      host.check?.(next).then(setFindings);
+      host.render?.(next).then(setPreview);
+    }, debounce);
+  };
+  const save = async () => setStatus((await host.save!(draft)) || "Saved");
+
+  if (!doc) return <Text c="dimmed">Loading…</Text>;
+  const tabs = tabsFor(doc, host);
+  const content = draft.content ?? doc.content?.value;
+  const contentPlaced = doc.content ? place(findings, content, doc.content.pointer) : { errors: {}, placed: [] };
+  const presentationValue = doc.presentation?.value;
+  const summary = summarize(findings);
+  const documentLevel = findings.filter(f => !contentPlaced.placed.includes(f));
+
+  return <Stack gap="sm" className="motif-editor">
+    <Group justify="space-between" wrap="nowrap">
+      <Title order={3}>{doc.title}</Title>
+      <Group gap="xs">
+        {(Object.keys(STATUS) as Status[]).map(s => summary[s] ? <Badge key={s} color={STATUS[s].color} variant="light">
+          {summary[s]} {STATUS[s].label}</Badge> : null)}
+        {status && <Text size="xs" c="dimmed">{status}</Text>}
+        {host.save && <Button size="xs" onClick={save}>Save</Button>}
+      </Group>
+    </Group>
+    {summary.incomplete && <Alert color="yellow" p="xs" className="motif-editor-incomplete">
+      <Text size="sm">Validation may be incomplete: {summary.not_evaluated} {summary.not_evaluated === 1 ? "item was" : "items were"} not
+        evaluated. Plain-English requirements are never evaluated by Motif, and a failure can keep CUE from evaluating what depends on it.</Text>
+    </Alert>}
+    {documentLevel.some(f => f.status === "failed") && <Alert color="red" p="xs" className="motif-editor-failures">
+      <Stack gap={2}>{documentLevel.filter(f => f.status === "failed").map((f, i) =>
+        <Text key={i} size="sm">{f.rule && <Code>{f.rule}</Code>} {f.pointer && <Code>{f.pointer}</Code>} {f.message}</Text>)}</Stack>
+    </Alert>}
+    <Tabs value={tab} onChange={setTab}>
+      <Tabs.List>{tabs.map(t => <Tabs.Tab key={t} value={t}>{TAB_LABELS[t]}</Tabs.Tab>)}</Tabs.List>
+
+      {doc.content && <Tabs.Panel value="content" pt="md">
+        <SchemaEditor schema={doc.content.schema} value={content} loaded={doc.content.value} errors={contentPlaced.errors} labels={labels}
+          onChange={value => edit({ content: value })} />
+      </Tabs.Panel>}
+
+      {doc.source !== undefined && <Tabs.Panel value="source" pt="md">
+        <Textarea autosize minRows={16} value={draft.source ?? doc.source} onChange={e => edit({ source: e.currentTarget.value })}
+          styles={{ input: { fontFamily: "var(--mantine-font-family-monospace)" } }} />
+      </Tabs.Panel>}
+
+      {doc.specification && <Tabs.Panel value="specification" pt="md">
+        <Specification {...doc.specification} findings={documentLevel} />
+      </Tabs.Panel>}
+
+      {host.context && <Tabs.Panel value="context" pt="md">
+        <Stack gap="xs">
+          <Text size="sm" c="dimmed">Supplied by the host application; read-only here.</Text>
+          <Facts entries={Object.entries(context ?? {}).map(([label, value]) => ({ label, value: String(value) }))} />
+        </Stack>
+      </Tabs.Panel>}
+
+      {doc.presentation && <Tabs.Panel value="presentation" pt="md">
+        <Presentation {...doc.presentation} value={presentationValue} labels={labels}
+          errors={place(findings, presentationValue, doc.presentation.pointer).errors}
+          onChange={override => edit({ presentation: override })} />
+      </Tabs.Panel>}
+
+      <Tabs.Panel value="preview" pt="md">
+        <Paper withBorder p="lg" className="motif-editor-preview"
+          dangerouslySetInnerHTML={{ __html: marked.parse(host.render ? preview : draft.source ?? doc.source ?? "") as string }} />
+      </Tabs.Panel>
+    </Tabs>
+  </Stack>;
+}
+
+function SchemaEditor({ schema, value, loaded, errors, labels, onChange }: {
+  schema: object; value: unknown; loaded: unknown; errors: object; labels?: Labels; onChange: (value: unknown) => void;
+}) {
+  const normalized = useMemo(() => normalize(schema as Record<string, unknown>) as RJSFSchema, [schema]);
+  // Hints come from the document as loaded (field order as written), so the
+  // layout stays put while the person edits; RJSF's own output is alphabetical.
+  const ui = useMemo(() => uiFor(loaded, labels), [loaded, labels]);
+  return <Form schema={normalized} uiSchema={ui} validator={validator} formData={value} extraErrors={errors as never}
+    showErrorList={false} noHtml5Validate noValidate onChange={e => onChange(e.formData)}>
+    <></>
+  </Form>;
+}
+
+function Presentation({ value, defaults, schema, errors, labels, onChange }: {
+  value: unknown; defaults: unknown; schema: object; errors: object; labels?: Labels; onChange: (override: unknown) => void;
+}) {
+  const [form, setForm] = useState(value);
+  const [override, setOverride] = useState(difference(value, defaults) ?? {});
+  return <Group align="flex-start" wrap="nowrap">
+    <div style={{ flex: 1, minWidth: 0 }}>
+      <SchemaEditor schema={schema} value={form} loaded={value} errors={errors} labels={labels} onChange={v => {
+        setForm(v);
+        const o = difference(v, defaults) ?? {};
+        setOverride(o);
+        onChange(o);
+      }} />
+    </div>
+    <Stack w={260} gap={4}>
+      <Text fw={600} size="sm">Override</Text>
+      <Text size="xs" c="dimmed">Only what differs from the defaults is saved; CUE unifies it with them.</Text>
+      <Code block>{JSON.stringify(override, null, 1)}</Code>
+    </Stack>
+  </Group>;
+}
+
+function Specification({ readable, cue, findings }: { readable?: string; cue?: string; findings: Finding[] }) {
+  const views = [readable && "readable", cue && "cue"].filter(Boolean) as string[];
+  const [view, setView] = useState(views[0] ?? "readable");
+  return <Stack>
+    <Text size="sm" c="dimmed">The effective specification, after composition. Derived, never edited here.</Text>
+    {views.length > 1 && <SegmentedControl w={260} value={view} onChange={setView}
+      data={[{ value: "readable", label: "Readable" }, { value: "cue", label: "CUE" }]} />}
+    <ScrollArea.Autosize mah={420}><Code block>{view === "cue" ? cue : readable}</Code></ScrollArea.Autosize>
+    {findings.length > 0 && <>
+      <Text fw={600} size="sm">Rules and requirements</Text>
+      <Table className="motif-editor-findings">
+        <Table.Tbody>{findings.map((f, i) => <Table.Tr key={i}>
+          <Table.Td><Badge color={STATUS[f.status].color} variant="light">{STATUS[f.status].label}</Badge></Table.Td>
+          <Table.Td>{f.rule ? <Code>{f.rule}</Code> : f.pointer ? <Code>{f.pointer}</Code> : "document"}</Table.Td>
+          <Table.Td>{f.message}{f.assessment !== undefined && f.assessment !== null &&
+            <Text size="xs" c="dimmed">Assessment: {JSON.stringify(f.assessment)}</Text>}</Table.Td>
+        </Table.Tr>)}</Table.Tbody>
+      </Table>
+    </>}
+  </Stack>;
+}

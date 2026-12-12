@@ -3,7 +3,10 @@
   "compilerOptions": {
     "noEmit": false,
     "declaration": true,
-    "rootDir": "src"
+    "rootDir": "src",
+    "allowImportingTsExtensions": false
   },
-  "include": ["src"]
+  "include": [
+    "src"
+  ]
 }
