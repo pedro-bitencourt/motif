@@ -122,8 +122,9 @@ test("tabs appear only for what the host supplies", () => {
 
 test("the preview renders GitHub-flavoured tables and never raw HTML", () => {
   const html = renderToStaticMarkup(createElement(MarkdownPreview, {
-    children: "| Variable | Unit |\n| --- | --- |\n| distance | km |\n\n<script>alert(1)</script>\n\n<b>bold</b>\n",
+    children: "| Variable | Unit |\n| --- | --- |\n| distance | km |\n\n- [x] done\n- [ ] open\n\n<script>alert(1)</script>\n\n<b>bold</b>\n",
   }));
+  assert.match(html, /<input type="checkbox" disabled="" checked=""\/>/);
   assert.match(html, /<table>[\s\S]*<th>Variable<\/th>[\s\S]*<td>km<\/td>/);
   assert.doesNotMatch(html, /<script|<b>/);
 });

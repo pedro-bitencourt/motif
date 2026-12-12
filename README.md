@@ -47,7 +47,7 @@ conceptual complexity somewhere.
 
 Add the dependency pinned to a tag; the lockfile records the commit.
 
-    npm install github:pedro-bitencourt/motif#v0.4.0
+    npm install github:pedro-bitencourt/motif#v0.5.0
 
 ```tsx
 import { Collection } from "motif";
