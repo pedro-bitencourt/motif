@@ -42,3 +42,32 @@ hierarchy:
 - CUE composes requirements;
 - functional composition composes computations;
 - a pure update function composes interactions.
+
+## Functionality from composition
+
+The capability Motif aims at is deriving functionality from composed
+definitions, so it is not implemented separately for each concept.
+Combine definitions in CUE (`#AuditableMeasurement: #Measurement &
+#Verifiable`, `#AgentTask: #Task & #Delegated & #Verifiable`), and
+whatever integrations are registered derive from the result. The table
+shows what each kind of information can unlock.
+
+| Information supplied | Functionality it can unlock |
+| --- | --- |
+| Structure | A structured editor |
+| Constraints | Validation |
+| Template | Rendering and universal editing |
+| References | Navigation and inspection |
+| Declared operations | Interactive controls |
+| Requirements | Instructions for external agents, carried as data |
+| Composition | The functionality of every part combined |
+
+Motif knows nothing of what a measurement or a task means. It
+understands structure, composition, constraints and the mechanisms
+registered to act on them.
+
+**The principle protected above all others:** more structure brings more
+functionality, but missing structure never prevents ordinary use. An
+ordinary Python function never needs rewriting to become a "Motif
+function", and a plain document stays a plain document until a
+specification, template or contract is worth adding.
