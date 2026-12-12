@@ -17,10 +17,17 @@ export type Editable = {
         schema: object;
         pointer?: string;
     };
-    /** The effective specification, derived and never edited: a readable form and the raw CUE. */
+    /**
+     * The effective specification, derived and never edited: a readable form and the raw CUE;
+     * and its constituents, the specifications it is composed from (its own source and what it imports).
+     */
     specification?: {
         readable?: string;
         cue?: string;
+        constituents?: {
+            name: string;
+            cue: string;
+        }[];
     };
     findings?: Finding[];
 };

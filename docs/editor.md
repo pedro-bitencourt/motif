@@ -23,7 +23,8 @@ type Draft = { content?: unknown; source?: string; presentation?: unknown };
 `Editable` holds a title and any of `content` (value, JSON Schema, and
 the pointer its findings use), `source` (plain text), `presentation`
 (effective value, defaults, schema), `specification` (readable and raw
-CUE) and initial `findings`. The `labels` prop overrides item labels by
+CUE, and `constituents`: `{name, cue}` per specification it is composed
+from) and initial `findings`. The `labels` prop overrides item labels by
 field path, for example `{ "variables": "label" }`.
 
 ## Tabs
@@ -35,7 +36,7 @@ Markdown document gets Source and Preview and nothing else.
 | --- | --- | --- |
 | Content | `content` | RJSF + Mantine form from the JSON Schema; field order as written, shared by every item of an array; failed findings under their fields |
 | Source | `source` | Plain-text editing |
-| Specification | `specification` | The effective specification, readable and raw CUE, derived and never edited; every rule and requirement with its status |
+| Specification | `specification` | The effective specification, readable (fields in the document's order) and raw CUE, derived and never edited; its constituents (its own source and each imported specification); rules and requirements, listed apart, with their status |
 | Context | `host.context` | What the document can see, read-only |
 | Presentation | `presentation` | A form over the effective presentation; edits are saved as the override, the difference from the defaults |
 | Preview | `host.render`, or `source` | Rendered GitHub-flavoured Markdown (tables, task lists) through `remark-gfm`; raw HTML is escaped, never rendered |
@@ -78,7 +79,8 @@ package's `plan` field. The table lists its whole surface.
 | `spec.validate(data, partial=False)` | Failed findings, plus a status for each rule under `<root>.#rules` |
 | `spec.export(expression, data)` | The concrete value as JSON, defaults filled in |
 | `spec.schema(definition)` | JSON Schema, for editing only |
-| `spec.effective(definition, data=None)` | `{"cue", "readable", "rules"}`: evaluated CUE and an outline, its fields in the order the document in `data` writes them (as the form orders them), then the rest alphabetically |
+| `spec.effective(definition, data=None)` | `{"cue", "readable", "rules", "constituents"}`: evaluated CUE and an outline, its fields in the order the document in `data` writes them (as the form orders them), then the rest alphabetically |
+| `spec.constituents()` | `[{"name", "cue"}]`: the package's own source, then each package it imports, transitively, from the module or `cue.mod/pkg`; the standard library is left out |
 | `spec.render(expression, data)` | Text, typically from `text/template` |
 | `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached. When anything in the enclosing value fails, even an unrelated rule, CUE exports nothing under it; the specification's requirements and the data's own are then reported as written |
 | `fmt(source)` | `cue fmt` output |

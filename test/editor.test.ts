@@ -8,7 +8,7 @@ import { MarkdownPreview } from "../src/editor/markdown.ts";
 import { getDefaultFormState } from "@rjsf/utils";
 import validator from "@rjsf/validator-ajv8";
 import {
-  attempt, difference, type Finding, formDefaults, isNewKey, itemLabel, normalize, ordered, place, summarize, tabsFor, uiFor, within,
+  attempt, difference, type Finding, formDefaults, isNewKey, itemLabel, normalize, ordered, place, specificationViews, summarize, tabsFor, uiFor, within,
 } from "../src/editor/schema.ts";
 
 test("normalize merges a pattern-constraint allOf so named fields are not free-form keys", () => {
@@ -166,4 +166,10 @@ test("attempt turns a throwing or rejecting host into a message", async () => {
   assert.deepEqual(await attempt(async () => 1), { ok: true, value: 1 });
   assert.deepEqual(await attempt(() => Promise.reject(new Error("HTTP 500"))), { ok: false, error: "HTTP 500" });
   assert.deepEqual(await attempt(() => { throw "offline"; }), { ok: false, error: "offline" });
+});
+
+test("the Specification tab shows constituents when the host supplies them", () => {
+  assert.deepEqual(specificationViews({ readable: "r", cue: "c" }), ["readable", "cue"]);
+  assert.deepEqual(specificationViews({ readable: "r", cue: "c", constituents: [{ name: "plan", cue: "" }] }), ["readable", "cue", "constituents"]);
+  assert.deepEqual(specificationViews({ cue: "c", constituents: [] }), ["cue"]);
 });

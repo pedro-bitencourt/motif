@@ -263,3 +263,9 @@ export function tabsFor(supplied: { content?: unknown; source?: unknown; specifi
   ];
   return tabs.filter(([, ok]) => ok).map(([tab]) => tab);
 }
+
+/** The Specification tab's views: each only when supplied. Constituents are the specifications the effective one is composed from. */
+export function specificationViews(spec: { readable?: string; cue?: string; constituents?: unknown[] }): ("readable" | "cue" | "constituents")[] {
+  return ([["readable", spec.readable], ["cue", spec.cue], ["constituents", spec.constituents?.length]] as const)
+    .filter(([, ok]) => ok).map(([view]) => view);
+}

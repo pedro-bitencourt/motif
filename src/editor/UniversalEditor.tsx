@@ -3,7 +3,8 @@
 // and renders drafts (CUE behind a server, typically) and saves with its own
 // authority. Motif never persists anything.
 import {
-  Alert, Badge, Button, Code, Flex, Group, Paper, ScrollArea, SegmentedControl, Stack, Table, Tabs, Text, Textarea, TextInput, Title,
+  Alert, Badge, Button, Code, Flex, Group, Paper, ScrollArea, SegmentedControl, Select, Stack, Table, Tabs, Text, Textarea, TextInput,
+  Title,
 } from "@mantine/core";
 import Form from "@rjsf/mantine";
 import { ADDITIONAL_PROPERTY_FLAG, buttonId, type RJSFSchema, type WrapIfAdditionalTemplateProps } from "@rjsf/utils";
@@ -14,7 +15,7 @@ import { Facts } from "../Facts";
 import { MarkdownPreview } from "./markdown";
 import {
   attempt, difference, type Finding, formDefaults, isNewKey, type Labels, normalize, ordered, place, type Status, summarize,
-  type Tab, tabsFor, uiFor,
+  specificationViews, type Tab, tabsFor, uiFor,
 } from "./schema";
 
 /** What the host loads. Each part present adds its tab; nothing else is required. */
@@ -26,8 +27,11 @@ export type Editable = {
   source?: string;
   /** Presentation policy: the effective value, the type's defaults, and their schema. Edits save as an override. */
   presentation?: { value: unknown; defaults: unknown; schema: object; pointer?: string };
-  /** The effective specification, derived and never edited: a readable form and the raw CUE. */
-  specification?: { readable?: string; cue?: string };
+  /**
+   * The effective specification, derived and never edited: a readable form and the raw CUE;
+   * and its constituents, the specifications it is composed from (its own source and what it imports).
+   */
+  specification?: { readable?: string; cue?: string; constituents?: { name: string; cue: string }[] };
   findings?: Finding[];
 };
 
@@ -249,15 +253,25 @@ function Presentation({ value, defaults, schema, errors, labels, onChange }: {
   </Group>;
 }
 
-function Specification({ readable, cue, findings }: { readable?: string; cue?: string; findings: Finding[] }) {
-  const views = [readable && "readable", cue && "cue"].filter(Boolean) as string[];
+const VIEWS: Record<string, string> = { readable: "Readable", cue: "CUE", constituents: "Constituents" };
+
+function Specification({ readable, cue, constituents = [], findings }: {
+  readable?: string; cue?: string; constituents?: { name: string; cue: string }[]; findings: Finding[];
+}) {
+  const views = specificationViews({ readable, cue, constituents });
   const [view, setView] = useState(views[0] ?? "readable");
+  const [part, setPart] = useState(constituents[0]?.name ?? "");
   const rules = findings.filter(f => !f.requirement), requirements = findings.filter(f => f.requirement);
   return <Stack>
-    <Text size="sm" c="dimmed">The effective specification, after composition. Derived, never edited here.</Text>
-    {views.length > 1 && <SegmentedControl w={260} value={view} onChange={setView}
-      data={[{ value: "readable", label: "Readable" }, { value: "cue", label: "CUE" }]} />}
-    <ScrollArea.Autosize mah={420}><Code block>{view === "cue" ? cue : readable}</Code></ScrollArea.Autosize>
+    <Text size="sm" c="dimmed">{view === "constituents"
+      ? `Composed from ${constituents.length} ${constituents.length === 1 ? "specification" : "specifications"}: its own source and what it imports. The effective specification is their unification.`
+      : "The effective specification, after composition. Derived, never edited here."}</Text>
+    {views.length > 1 && <SegmentedControl w={110 * views.length} value={view} onChange={setView}
+      data={views.map(v => ({ value: v, label: VIEWS[v] }))} />}
+    {view === "constituents" && <Select w={420} value={part} onChange={v => setPart(v ?? part)} allowDeselect={false}
+      data={constituents.map(c => c.name)} aria-label="Constituent" className="motif-editor-constituent" />}
+    <ScrollArea.Autosize mah={420}><Code block>{view === "cue" ? cue : view === "constituents"
+      ? constituents.find(c => c.name === part)?.cue || "Source not available locally." : readable}</Code></ScrollArea.Autosize>
     {rules.length > 0 && <>
       <Text fw={600} size="sm">Rules</Text>
       <Findings findings={rules} />

@@ -44,7 +44,11 @@ const structured: EditorHost = {
     title: "A list (fake host)",
     content: { value, schema, pointer: "/list" },
     presentation: { value: view, defaults: view, schema: viewSchema, pointer: "/view" },
-    specification: { readable: "title: Text (required)\nitems: list of Item, at most 3\n  name: text (required)\n  done: yes/no\n", cue: "title!: string\nitems: [...#Item] & list.MaxItems(3)\n" },
+    specification: { readable: "title: Text (required)\nitems: list of Item, at most 3\n  name: text (required)\n  done: yes/no\n", cue: "title!: string\nitems: [...#Item] & list.MaxItems(3)\n",
+      constituents: [
+        { name: "list", cue: "// list.cue\npackage list\n\nimport reqs \"github.com/pedro-bitencourt/motif/requirements\"\n\n#List: {title!: string, items: [...#Item] & list.MaxItems(3), requirements: reqs.#Requirements}\n" },
+        { name: "github.com/pedro-bitencourt/motif/requirements", cue: "// requirements.cue\npackage requirements\n\n#Requirements: [string]: string & strings.MinRunes(1)\n" },
+      ] },
     findings: await check({}),
   }),
   check,

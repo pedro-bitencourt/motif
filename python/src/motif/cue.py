@@ -99,7 +99,38 @@ class Spec:
         readable = outline(self.schema(definition), _value(data, definition))
         if rules:
             readable += "\nRules (checked by CUE): " + ", ".join(rules) + "\n"
-        return {"cue": stdout, "readable": readable, "rules": rules}
+        return {"cue": stdout, "readable": readable, "rules": rules, "constituents": self.constituents()}
+
+    def constituents(self) -> list[dict]:
+        """The specification's own CUE and each package it imports, transitively, that resolves to local files.
+
+        Each is `{"name", "cue"}`: the package (relative to the module) or import
+        path, and its files' source. CUE's standard library is left out; an import
+        whose source is not local (a registry module) is listed with empty `cue`.
+        """
+        root = self.module
+        text = (root / "cue.mod" / "module.cue").read_text() if root else ""
+        module = (re.search(r'module:\s*"([^"@]+)', text) or [None, None])[1]
+
+        def resolve(path: str) -> Path | None:
+            if module and (path == module or path.startswith(module + "/")):
+                return root / path[len(module):].lstrip("/")
+            return next((d for d in (root / "cue.mod" / s / path for s in ("pkg", "gen", "usr")) if d.is_dir()), None) if root else None
+
+        own = self.path.relative_to(root) if root else Path(self.path.name)
+        out, queue, seen = [], [(str(own), self.path)], {str(own)}
+        while queue:
+            name, where = queue.pop(0)
+            files = [] if where is None else sorted(f for f in where.glob("*.cue") if not f.name.endswith("_test.cue")) \
+                if where.is_dir() else [where]
+            sources = [(f.name, f.read_text()) for f in files]
+            out.append({"name": name, "cue": "\n".join(f"// {n}\n{t}" for n, t in sources)})
+            for _, source in sources:
+                for path in _imports(source):
+                    if path not in seen and "." in path.split("/")[0]:  # not the standard library
+                        seen.add(path)
+                        queue.append((path, resolve(path)))
+        return out
 
     def rules(self, expression: str) -> list[str]:
         """Names of the rules under `expression.#rules` (empty when it has none)."""
@@ -151,6 +182,15 @@ class Spec:
         by_id = {a["requirement"]: a for a in assessments}
         return [Finding(NOT_EVALUATED, f'{expression}."{id}"', text, id, by_id.get(id), requirement=True)
                 for id, text in found.items()]
+
+
+_IMPORT = re.compile(r'^import\s*(?:\(([^)]*)\)|(\w+\s+)?("[^"]*"))', re.M)
+
+
+def _imports(source: str) -> list[str]:
+    """Import paths in a CUE file, without a version suffix or package qualifier."""
+    specs = "".join((m[1] or "") + (m[3] or "") for m in _IMPORT.finditer(source))
+    return [re.sub(r"@v\d+|:\w+$", "", p) for p in re.findall(r'"([^"]+)"', specs)]
 
 
 def _value(data: Any, path: str) -> Any:

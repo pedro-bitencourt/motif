@@ -198,3 +198,14 @@ def test_readable_outline_follows_the_documents_field_order(spec):
     assert written[:5] == ["customer", "lines", "  sku", "  quantity", "  price"]
     assert [n for n in written if not n.startswith(" ")][:6] == ["customer", "lines", "budget", "express", "note", "requirements"]
     assert names(spec.effective("order")["readable"])[:2] == ["budget", "customer"]  # no document: alphabetical
+
+
+def test_constituents_list_the_package_and_what_it_imports_transitively():
+    found = motif.load(FIXTURES / "composed").constituents()
+    assert [c["name"] for c in found] == ["composed", "example.com/fixtures/order",
+                                          "github.com/pedro-bitencourt/motif/document",
+                                          "github.com/pedro-bitencourt/motif/requirements"]
+    assert found[0]["cue"].startswith("// composed.cue\n") and "order.#Order" in found[0]["cue"]
+    assert "#Requirements" in found[3]["cue"] and str(FIXTURES) not in "".join(c["cue"] for c in found)
+    assert motif.load(FIXTURES / "composed").effective("shop")["constituents"] == found
+    assert [c["name"] for c in motif.load(FIXTURES / "single.cue").constituents()] == ["single.cue"]

@@ -3,7 +3,7 @@ import { Fragment as _Fragment, jsx as _jsx, jsxs as _jsxs } from "react/jsx-run
 // supplies what for. It knows no domain: the host loads the document, checks
 // and renders drafts (CUE behind a server, typically) and saves with its own
 // authority. Motif never persists anything.
-import { Alert, Badge, Button, Code, Flex, Group, Paper, ScrollArea, SegmentedControl, Stack, Table, Tabs, Text, Textarea, TextInput, Title, } from "@mantine/core";
+import { Alert, Badge, Button, Code, Flex, Group, Paper, ScrollArea, SegmentedControl, Select, Stack, Table, Tabs, Text, Textarea, TextInput, Title, } from "@mantine/core";
 import Form from "@rjsf/mantine";
 import { ADDITIONAL_PROPERTY_FLAG, buttonId } from "@rjsf/utils";
 import { customizeValidator } from "@rjsf/validator-ajv8";
@@ -11,7 +11,7 @@ import Ajv2020 from "ajv/dist/2020.js";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Facts } from "../Facts";
 import { MarkdownPreview } from "./markdown";
-import { attempt, difference, formDefaults, isNewKey, normalize, ordered, place, summarize, tabsFor, uiFor, } from "./schema";
+import { attempt, difference, formDefaults, isNewKey, normalize, ordered, place, summarize, specificationViews, tabsFor, uiFor, } from "./schema";
 // CUE exports JSON Schema draft 2020-12; RJSF's default Ajv knows draft-07.
 // RJSF never validates here (noValidate): CUE is the only judge.
 const validator = customizeValidator({ AjvClass: Ajv2020 });
@@ -120,11 +120,16 @@ function Presentation({ value, defaults, schema, errors, labels, onChange }) {
                         onChange(o);
                     } }) }), _jsxs(Stack, { w: 260, gap: 4, children: [_jsx(Text, { fw: 600, size: "sm", children: "Override" }), _jsx(Text, { size: "xs", c: "dimmed", children: "Only what differs from the defaults is saved; CUE unifies it with them." }), _jsx(Code, { block: true, children: JSON.stringify(override, null, 1) })] })] });
 }
-function Specification({ readable, cue, findings }) {
-    const views = [readable && "readable", cue && "cue"].filter(Boolean);
+const VIEWS = { readable: "Readable", cue: "CUE", constituents: "Constituents" };
+function Specification({ readable, cue, constituents = [], findings }) {
+    const views = specificationViews({ readable, cue, constituents });
     const [view, setView] = useState(views[0] ?? "readable");
+    const [part, setPart] = useState(constituents[0]?.name ?? "");
     const rules = findings.filter(f => !f.requirement), requirements = findings.filter(f => f.requirement);
-    return _jsxs(Stack, { children: [_jsx(Text, { size: "sm", c: "dimmed", children: "The effective specification, after composition. Derived, never edited here." }), views.length > 1 && _jsx(SegmentedControl, { w: 260, value: view, onChange: setView, data: [{ value: "readable", label: "Readable" }, { value: "cue", label: "CUE" }] }), _jsx(ScrollArea.Autosize, { mah: 420, children: _jsx(Code, { block: true, children: view === "cue" ? cue : readable }) }), rules.length > 0 && _jsxs(_Fragment, { children: [_jsx(Text, { fw: 600, size: "sm", children: "Rules" }), _jsx(Findings, { findings: rules })] }), requirements.length > 0 && _jsxs(_Fragment, { children: [_jsx(Text, { fw: 600, size: "sm", children: "Requirements" }), _jsx(Text, { size: "xs", c: "dimmed", children: "Plain English: not evaluated, assessed outside Motif. They do not make validation incomplete." }), _jsx(Findings, { findings: requirements, className: "motif-editor-requirements" })] })] });
+    return _jsxs(Stack, { children: [_jsx(Text, { size: "sm", c: "dimmed", children: view === "constituents"
+                    ? `Composed from ${constituents.length} ${constituents.length === 1 ? "specification" : "specifications"}: its own source and what it imports. The effective specification is their unification.`
+                    : "The effective specification, after composition. Derived, never edited here." }), views.length > 1 && _jsx(SegmentedControl, { w: 110 * views.length, value: view, onChange: setView, data: views.map(v => ({ value: v, label: VIEWS[v] })) }), view === "constituents" && _jsx(Select, { w: 420, value: part, onChange: v => setPart(v ?? part), allowDeselect: false, data: constituents.map(c => c.name), "aria-label": "Constituent", className: "motif-editor-constituent" }), _jsx(ScrollArea.Autosize, { mah: 420, children: _jsx(Code, { block: true, children: view === "cue" ? cue : view === "constituents"
+                        ? constituents.find(c => c.name === part)?.cue || "Source not available locally." : readable }) }), rules.length > 0 && _jsxs(_Fragment, { children: [_jsx(Text, { fw: 600, size: "sm", children: "Rules" }), _jsx(Findings, { findings: rules })] }), requirements.length > 0 && _jsxs(_Fragment, { children: [_jsx(Text, { fw: 600, size: "sm", children: "Requirements" }), _jsx(Text, { size: "xs", c: "dimmed", children: "Plain English: not evaluated, assessed outside Motif. They do not make validation incomplete." }), _jsx(Findings, { findings: requirements, className: "motif-editor-requirements" })] })] });
 }
 function Findings({ findings, className = "motif-editor-findings" }) {
     return _jsx(Table, { className: className, children: _jsx(Table.Tbody, { children: findings.map((f, i) => _jsxs(Table.Tr, { children: [_jsx(Table.Td, { style: { width: 140 }, children: _jsx(Badge, { color: STATUS[f.status].color, variant: "light", style: { overflow: "visible" }, children: STATUS[f.status].label }) }), _jsx(Table.Td, { children: f.rule ? _jsx(Code, { children: f.rule }) : f.pointer ? _jsx(Code, { children: f.pointer }) : "document" }), _jsxs(Table.Td, { children: [f.message, f.assessment !== undefined && f.assessment !== null &&

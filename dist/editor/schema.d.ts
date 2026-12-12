@@ -97,4 +97,10 @@ export declare function tabsFor(supplied: {
     context?: unknown;
     render?: unknown;
 }): Tab[];
+/** The Specification tab's views: each only when supplied. Constituents are the specifications the effective one is composed from. */
+export declare function specificationViews(spec: {
+    readable?: string;
+    cue?: string;
+    constituents?: unknown[];
+}): ("readable" | "cue" | "constituents")[];
 export {};

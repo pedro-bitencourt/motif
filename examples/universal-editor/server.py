@@ -65,7 +65,7 @@ def load(id):
         "content": {"value": data[d["content"]], "schema": spec.schema(d["content"]), "pointer": "/" + d["content"]},
         "presentation": {"value": spec.export(d["view"], data), "defaults": spec.export(d["view"], {**data, d["override"]: {}}),
                          "schema": spec.schema(d["view"]), "pointer": "/" + d["view"]},
-        "specification": {"readable": effective["readable"], "cue": effective["cue"]},
+        "specification": {k: effective[k] for k in ("readable", "cue", "constituents")},
         "findings": check(id, data),
     }
 
