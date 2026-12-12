@@ -12,10 +12,10 @@ commits to the next.
 
 | Stage | Extraction |
 | --- | --- |
-| Now | Components, specifications and contracts (CUE), the universal editor |
+| Now | Components, specifications and contracts (CUE), the universal editor, and the computational core (`motif.core`: composition and declared effects) |
 | Next | A shared functional UI runtime: `update(state, event) → (state, commands)` |
 | Later | Context, registration and representation resolution |
-| Later still | Composition of computations and explicit effects |
+| Later still | Executing compositions: runtimes, results, authority mechanisms |
 | If justified | Generic persistence and structured results |
 
 Every stage must meet four conditions:

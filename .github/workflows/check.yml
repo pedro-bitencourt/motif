@@ -21,6 +21,8 @@ jobs:
       - name: Python package
         working-directory: python
         run: uv run --locked pytest -q
+      - name: Core line budget (600)
+        run: test "$(wc -l < python/src/motif/core.py)" -le 600
       - name: CUE library and examples
         run: |
           (cd cue && cue fmt --check ./... && cue vet ./...)

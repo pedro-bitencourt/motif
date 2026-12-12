@@ -17,6 +17,7 @@ holds and where each part lives.
 | Templates | Text rendered by CUE's `text/template` | examples in `examples/universal-editor/specs` |
 | Style | Presentation policy (`cue/presentation`) and stylesheet defaults (`motif/styles.css`) | `cue/presentation`, `docs/styling.md` |
 | Editor | The universal editor: one editor for any document, tabs by what the host supplies | `motif/editor`, `docs/editor.md` |
+| Core | `motif.core`: ordinary functions composed with `bind`, declared effects, structure and description; no execution, registry or authority | `python/src/motif/core.py`, `docs/core.md` |
 | Python | A thin wrapper over the `cue` CLI: findings, exports, schemas, rendering | `python/` |
 
 ## Principles
@@ -47,7 +48,7 @@ conceptual complexity somewhere.
 
 Add the dependency pinned to a tag; the lockfile records the commit.
 
-    npm install github:pedro-bitencourt/motif#v0.5.1
+    npm install github:pedro-bitencourt/motif#v0.6.0
 
 ```tsx
 import { Collection } from "motif";
@@ -59,9 +60,9 @@ Mantine and React are peer dependencies. The editor's peers (`@rjsf/core`,
 `@rjsf/mantine`, `@rjsf/utils`, `@rjsf/validator-ajv8`, `@mantine/dates`,
 `ajv`, `react-markdown`, `remark-gfm`) are optional and needed only by `motif/editor`.
 
-The Python package needs Python 3.12 and the `cue` binary (v0.18):
+The Python package needs Python 3.12; `motif.cue` also needs the `cue` binary (v0.18), and `motif.core` needs nothing beyond the standard library:
 
-    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.5.1#subdirectory=python"
+    uv add "motif @ git+https://github.com/pedro-bitencourt/motif@v0.6.0#subdirectory=python"
 
 The Python package ships Motif's CUE library as package data. An
 application's CUE module imports it as `github.com/pedro-bitencourt/motif/...`
@@ -77,6 +78,7 @@ instead. The npm and Python packages carry one version, checked in CI.
 
 | Document | What it covers |
 | --- | --- |
+| [docs/core.md](docs/core.md) | `motif.core`: its surface and every invariant |
 | [docs/editor.md](docs/editor.md) | The universal editor, its host interface and the Python package |
 | [docs/cue.md](docs/cue.md) | CUE behaviours Motif relies on, and what the JSON Schema export loses |
 | [docs/vocabulary.md](docs/vocabulary.md) | What components, layouts, patterns, representations and controls mean |

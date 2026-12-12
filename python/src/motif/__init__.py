@@ -1,6 +1,9 @@
-"""Motif for Python: a thin wrapper over the `cue` command line.
+"""Motif for Python: the shared computational core and a thin wrapper over
+the `cue` command line.
 
-CUE is the authority. This package runs the CLI, turns its errors into
+`motif.core` composes ordinary functions and reads their structure; it
+needs only the standard library (see docs/core.md). For the rest, CUE is
+the authority. This package runs the CLI, turns its errors into
 structured findings, and carries plain-English requirements as data.
 """
 from importlib.metadata import PackageNotFoundError, version
