@@ -5,12 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     env:
       CUE_VERSION: v0.18.0
+      MOTIF_CUE_EVALUATOR: ${{ github.workspace }}/build/motif-cue
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with:
           node-version: 24
       - uses: astral-sh/setup-uv@v6
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: motif/core/evaluator/go.mod
+          cache-dependency-path: motif/core/evaluator/go.sum
       - name: Install CUE
         run: |
           curl -sSfL "https://github.com/cue-lang/cue/releases/download/${CUE_VERSION}/cue_${CUE_VERSION}_linux_amd64.tar.gz" | tar -xz -C /usr/local/bin cue
@@ -18,10 +23,10 @@ jobs:
       - run: npm ci
       # Types, dist/ current, editor unit tests, gallery build
       - run: npm run check
-      - name: Python package
+      - name: CUE evaluator, built from source
+        run: uv run --locked python -m motif evaluator build
+      - name: Python, core and library
         run: uv run --locked pytest -q
-      - name: Core line budget (600)
-        run: test "$(wc -l < motif/core.py)" -le 600
       - name: CUE library and examples
         run: |
           (cd motif/library && cue fmt --check ./... && cue vet ./...)

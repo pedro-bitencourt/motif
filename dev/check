@@ -1,6 +1,6 @@
 #!/bin/sh
 # Every check CI runs, locally: the one entry point pedrOS calls for
-# `projects.check`. Needs node, uv and cue on PATH. Exits non-zero on the
+# `projects.check`. Needs node, uv, go and cue on PATH. Exits non-zero on the
 # first failure. (Provisional name until the shared developer-CLI convention
 # is settled; it only calls what already exists.)
 set -eu
@@ -9,10 +9,11 @@ step() { printf '\n== %s\n' "$1"; }
 
 step "frontend: types, dist current, editor tests, gallery"
 npm run --silent check
-step "python package"
+step "CUE evaluator, built from source"
+export MOTIF_CUE_EVALUATOR="$PWD/build/motif-cue"
+uv run --locked python -m motif evaluator build
+step "python: core and library"
 uv run --locked pytest -q
-step "core line budget (600)"
-test "$(wc -l < motif/core.py)" -le 600
 step "CUE library and examples"
 (cd motif/library && cue fmt --check ./... && cue vet ./...)
 (cd examples/universal-editor/specs && cue fmt --check ./... && cue vet -c=false ./... \

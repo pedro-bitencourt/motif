@@ -1,10 +1,12 @@
-"""Motif for Python: the shared computational core and a thin wrapper over
-the `cue` command line.
+"""Motif for Python: the computational core, the CUE library, and a thin
+wrapper over the `cue` command line.
 
-`motif.core` composes ordinary functions and reads their structure; it
-needs only the standard library (see docs/core.md). For the rest, CUE is
-the authority. This package runs the CLI, turns its errors into
-structured findings, and carries plain-English requirements as data.
+`motif.core` composes, registers and runs ordinary functions, with what is
+known about their values as CUE-backed information answered by a native
+evaluator (see docs/core.md). `motif.library` ships the CUE library as
+package data. `motif.cue` runs the CUE command line for specifications and
+turns its errors into structured findings; it stays until core's
+information replaces it. The names below are what applications import today.
 """
 from importlib.metadata import PackageNotFoundError, version
 
