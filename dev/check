@@ -1,0 +1,23 @@
+#!/bin/sh
+# Every check CI runs, locally: the one entry point pedrOS calls for
+# `projects.check`. Needs node, uv and cue on PATH. Exits non-zero on the
+# first failure. (Provisional name until the shared developer-CLI convention
+# is settled; it only calls what already exists.)
+set -eu
+cd "$(dirname "$0")/.."
+step() { printf '\n== %s\n' "$1"; }
+
+step "frontend: types, dist current, editor tests, gallery"
+npm run --silent check
+step "python package"
+(cd python && uv run --locked pytest -q)
+step "core line budget (600)"
+test "$(wc -l < python/src/motif/core.py)" -le 600
+step "CUE library and examples"
+(cd cue && cue fmt --check ./... && cue vet ./...)
+(cd examples/universal-editor/specs && cue fmt --check ./... && cue vet -c=false ./... \
+  && cue vet -c ./sample-plan ../content/sample-plan.json \
+  && cue vet -c ./sample-codebook ../content/sample-codebook.json)
+step "example host"
+(cd examples/universal-editor && uv run --project ../../python python -c "import server; [server.load(i) for i in server.DOCUMENTS]")
+printf '\nall checks passed\n'

@@ -6,3 +6,4 @@ notes/
 __pycache__/
 .pytest_cache/
 examples/universal-editor/saved/
+pedro_notes/
