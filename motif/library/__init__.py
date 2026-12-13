@@ -15,7 +15,7 @@ IMPORT_PATH = "github.com/pedro-bitencourt/motif"
 
 def library() -> Path:
     """The directory holding the library's CUE packages, inside the installed package."""
-    return Path(__file__).parent / "library"
+    return Path(__file__).parent
 
 
 def vendor(module: str | Path) -> Path:

@@ -102,5 +102,5 @@ codebook and a Markdown note through the same editor; only the server's
 `DOCUMENTS` table differs between them.
 
     cd examples/universal-editor
-    uv run --project ../../python python server.py &
+    uv run --project ../.. python server.py &
     npx vite --config web/vite.config.ts    # http://localhost:61061

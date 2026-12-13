@@ -19,13 +19,12 @@ jobs:
       # Types, dist/ current, editor unit tests, gallery build
       - run: npm run check
       - name: Python package
-        working-directory: python
         run: uv run --locked pytest -q
       - name: Core line budget (600)
-        run: test "$(wc -l < python/src/motif/core.py)" -le 600
+        run: test "$(wc -l < motif/core.py)" -le 600
       - name: CUE library and examples
         run: |
-          (cd python/src/motif/library && cue fmt --check ./... && cue vet ./...)
+          (cd motif/library && cue fmt --check ./... && cue vet ./...)
           cd examples/universal-editor/specs
           cue fmt --check ./...
           cue vet -c=false ./...
@@ -33,4 +32,4 @@ jobs:
           cue vet -c ./sample-codebook ../content/sample-codebook.json
       - name: Example host
         working-directory: examples/universal-editor
-        run: uv run --project ../../python python -c "import server; [server.load(i) for i in server.DOCUMENTS]; print('ok')"
+        run: uv run --project ../.. python -c "import server; [server.load(i) for i in server.DOCUMENTS]; print('ok')"

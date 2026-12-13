@@ -150,7 +150,7 @@ def test_python_and_npm_versions_agree():
     import json
     import tomllib
     npm = json.loads((ROOT / "package.json").read_text())["version"]
-    assert tomllib.loads((ROOT / "python" / "pyproject.toml").read_text())["project"]["version"] == npm
+    assert tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]["version"] == npm
     assert motif.__version__ == npm
 
 

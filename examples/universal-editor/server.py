@@ -5,7 +5,7 @@ Motif's Python package, and saves with its own authority (to saved/, so the
 examples stay untouched). Both structured documents use the same generic code
 below; only the DOCUMENTS table differs.
 
-    uv run --project ../../python python server.py      # http://127.0.0.1:61060
+    uv run --project ../.. python server.py      # http://127.0.0.1:61060
 """
 import json
 import sys
