@@ -2,6 +2,7 @@
 
 import stat
 import threading
+from typing import Annotated
 
 import pytest
 from annotated_types import Ge
@@ -230,6 +231,48 @@ def test_strict_membership_admits_what_an_open_contract_leaves_open():
     scope.register("w", {"a": 1, "extra": True}, output=Information.cue("close({a: int})"))
     with pytest.raises(Invalid):
         Runtime(scope).run(ref(scope, "w"))
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_floats_keep_their_type_without_proving_a_bound(value: float):
+    scope: Registry = Registry("floats")
+
+    @scope(effects=())
+    def identity(number: float) -> float:
+        return number
+
+    @scope(effects=())
+    def bounded(number: Annotated[float, Ge(0)]) -> float:
+        return number
+
+    runtime: Runtime = Runtime(scope)
+    assert runtime.run(bind(identity, number=value))[0] is value
+    with pytest.raises(Invalid):
+        runtime.run(bind(bounded, number=value))
+    with pytest.raises(TypeError, match="finite"):
+        Information(value)
+
+
+def test_native_leaves_preserve_container_shape_and_other_values():
+    scope: Registry = Registry("containers")
+    native: object = object()
+
+    @scope(effects=())
+    def assemble(items: tuple[object, int]) -> dict[str, object]:
+        return {"native": items[0], "count": items[1], "missing": float("nan")}
+
+    @scope(effects=(), input={"values": {"native": str, "count": int}})
+    def needs_string(values: dict) -> dict:
+        return values
+
+    runtime: Runtime = Runtime(scope)
+    result: dict = runtime.run(bind(assemble, items=(native, 2)))[0]
+    assert result["native"] is native
+    assert result["count"] == 2
+    with pytest.raises(Invalid):
+        runtime.run(bind(assemble, items=(native, "two")))
+    with pytest.raises(Invalid):
+        runtime.run(bind(needs_string, values=result))
 
 
 # (e) Evaluator failures: clear errors, never an answer, restart, timeout

@@ -12,7 +12,7 @@ never passed downstream.
 Each value travels with information about it, as a pair (v, i). A contract is
 S = (S_v, S_i) for each side of an invocation, read from the registration:
 `input` and `output` constrain the values (v ∈ γ(S_v), judged strictly on v's
-exact representation, ⊤ for a native value: CUE defaults never complete a
+representation, ⊤ for a native leaf: CUE defaults never complete a
 Python value, which the function receives as it stands); `input_information` and
 `output_information` require information (i ⊨ S_i, judged on established
 facts). A registered non-callable is what its lookup outputs, so `output` and
@@ -475,8 +475,8 @@ def _value(v: Any) -> Any:
 
 
 def _represent(value: Any) -> Information:
-    """Evidence about a value itself: its exact representation, or ⊤ for a native value."""
-    return represent(value) or Information()
+    """Evidence about the value, including what is known of opaque members."""
+    return represent(value, partial=True) or Information()
 
 
 def _sources(node: Computation) -> dict:

@@ -14,8 +14,8 @@ states; with `exact`, a concrete value becomes its exact representation.
 Native objects have no CUE form and raise `Unrepresentable`; malformed
 specifications raise an ordinary TypeError.
 
-Two membership questions exist and are named apart. Strict membership,
-`lift(v, exact=True).entails(S)`, is the rule for validation: v as it stands.
+Two membership questions exist and are named apart. Strict membership
+uses the available representation of v as it stands, without defaults.
 Completion, `S.accepts(v)`, is CUE's `cue vet`: defaults may complete v.
 
 `entails` is a lattice question, and ⊥ entails everything: a caller that
@@ -31,6 +31,7 @@ from __future__ import annotations
 import dataclasses
 import hashlib
 import json
+import math
 import os
 import select
 import subprocess
@@ -171,7 +172,7 @@ class Information:
     def accepts(self, value: Any) -> bool:
         """Completion, named as such: True when `value`, completed by this information's
         defaults, is concrete and consistent. It is not membership. Motif validates by strict
-        membership, `lift(value, exact=True).entails(self)`: a value must satisfy its contract
+        membership: a value must satisfy its contract
         as it stands, because Python never receives CUE's completion (a function handed `{}`
         does not get the defaults). The two differ exactly where a default fills a gap."""
         return not self.check(value)
@@ -255,28 +256,41 @@ _SCALARS = {str: "string", int: "int", float: "number", bool: "bool", type(None)
 _BOUNDS = {at.Ge: ">=", at.Gt: ">", at.Le: "<=", at.Lt: "<"}
 
 
-def lift(v: Any, *, exact: bool = False, base: Any = None, stack: tuple = ()) -> Information:
+def lift(v: Any, *, exact: bool = False, base: Any = None, stack: tuple = (),
+         partial: bool = False) -> Information:
     """Python → Information. A specification (value, type, annotation, constraint, dict of
     them) states information; `exact` asks for a concrete value's exact representation
     (structs closed, keys literal) and refuses anything else. A native object raises
     `Unrepresentable`; a malformed specification raises TypeError."""
     if isinstance(v, Information) and not exact:
         return v
+    if isinstance(v, float) and not math.isfinite(v):
+        if partial:
+            return _make("number")
+        if exact:
+            raise Unrepresentable(v, "is not finite")
+        raise TypeError("Information can state only finite numeric literals.")
     if v is None or isinstance(v, bool | int | float | str):
         return _make(json.dumps(v))
+
+    def member(value: Any) -> Information:
+        if partial:
+            return represent(value, partial=True) or Information()
+        return lift(value, exact=exact, stack=stack)
+
     if isinstance(v, Mapping):
         if not all(isinstance(k, str) for k in v):
             raise Unrepresentable(v, "has keys that are not strings") if exact else \
                 TypeError("Information keys are strings.")
-        parts = {k: lift(x, exact=exact, stack=stack) for k, x in v.items()}
+        parts = {k: member(x) for k, x in v.items()}
         labels = [json.dumps(k[:-1]) + k[-1] if not exact and k[-1:] in ("?", "!") and len(k) > 1
                   else json.dumps(k) for k in parts]
         body = "{" + ", ".join(f"{label}: {x.expr}" for label, x in zip(labels, parts.values())) + "}"
         return _make(f"close({body})" if exact else body, _defs(parts.values()))
     if isinstance(v, set | frozenset):
-        return lift(sorted(v), exact=exact, stack=stack)  # a set as its canonical list
+        return lift(sorted(v), exact=exact, stack=stack, partial=partial)
     if isinstance(v, list | tuple):
-        xs = [lift(x, exact=exact, stack=stack) for x in v]
+        xs = [member(x) for x in v]
         return _make("[" + ", ".join(x.expr for x in xs) + "]", _defs(xs))
     if type(v) in _BOUNDS and not exact:
         bound = next(getattr(v, a) for a in ("ge", "gt", "le", "lt") if hasattr(v, a))
@@ -293,7 +307,9 @@ def lift(v: Any, *, exact: bool = False, base: Any = None, stack: tuple = ()) ->
             TypeError(f"{v!r} is a constraint with no CUE form; state it with Information.cue.")
     if dataclasses.is_dataclass(v) and not isinstance(v, type):
         fields = {f.name: getattr(v, f.name) for f in dataclasses.fields(v)}
-        return lift(fields, exact=True) if exact else _dataclass(type(v), stack) & lift(fields, stack=stack)
+        if exact:
+            return lift(fields, exact=True, partial=partial)
+        return _dataclass(type(v), stack) & lift(fields, stack=stack)
     if exact:
         raise Unrepresentable(v, "is not a concrete JSON-like value")
     if isinstance(v, type) and dataclasses.is_dataclass(v):
@@ -325,10 +341,14 @@ def lift(v: Any, *, exact: bool = False, base: Any = None, stack: tuple = ()) ->
     raise Unrepresentable(v)
 
 
-def represent(value: Any) -> Information | None:
-    """A value's exact representation, or None for a native value, which only facts describe."""
+def represent(value: Any, *, partial: bool = False) -> Information | None:
+    """Describe a Python value, or return None when it has no CUE representation.
+
+    Partial representation preserves container shape with unknown native
+    members and describes non-finite floats by type alone.
+    """
     try:
-        return lift(value, exact=True)
+        return lift(value, exact=True, partial=partial)
     except Unrepresentable:
         return None
 

@@ -42,7 +42,7 @@ application's own information.
 
 | Declaration | Constrains | Judged as |
 | --- | --- | --- |
-| `input`, `output` | the values (S_v); for a registered non-callable, `output` constrains the value itself | `exact(v) ≤ S_v`, with `exact(native) = ⊤` |
+| `input`, `output` | the values (S_v); for a registered non-callable, `output` constrains the value itself | the representation of the value must entail S_v |
 | `input_information`, `output_information` | the information (S_i) | `facts ≤ S_i`, on established facts only |
 | `subject`, `preserves`, `forgets` | how information flows through the function (`T_f`) | lazily in CUE; `transform=` is the Python form, given information about every input |
 | `effects`, `accounts_for` | authorization | read by the policy for each invocation |
@@ -68,6 +68,12 @@ These rules are what the runtime guarantees; each is tested in `tests/core/`.
 
 Declared effects are a contract for policy, not a sandbox: Motif never sees
 what a function does with objects it already holds.
+
+Value validation preserves container shape and known members. A native
+member leaves its value unconstrained. A non-finite float establishes
+only `number`, so it can satisfy an unbounded float contract. Numeric
+bounds or literals still require evidence. Python receives the original
+objects and floats.
 
 ## The evaluator
 
