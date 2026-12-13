@@ -25,7 +25,7 @@ jobs:
         run: test "$(wc -l < python/src/motif/core.py)" -le 600
       - name: CUE library and examples
         run: |
-          (cd cue && cue fmt --check ./... && cue vet ./...)
+          (cd python/src/motif/library && cue fmt --check ./... && cue vet ./...)
           cd examples/universal-editor/specs
           cue fmt --check ./...
           cue vet -c=false ./...

@@ -14,7 +14,7 @@ step "python package"
 step "core line budget (600)"
 test "$(wc -l < python/src/motif/core.py)" -le 600
 step "CUE library and examples"
-(cd cue && cue fmt --check ./... && cue vet ./...)
+(cd python/src/motif/library && cue fmt --check ./... && cue vet ./...)
 (cd examples/universal-editor/specs && cue fmt --check ./... && cue vet -c=false ./... \
   && cue vet -c ./sample-plan ../content/sample-plan.json \
   && cue vet -c ./sample-codebook ../content/sample-codebook.json)

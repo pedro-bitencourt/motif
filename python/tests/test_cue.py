@@ -145,13 +145,6 @@ def test_field_order_comes_from_the_document_not_the_schema(spec):
 ROOT = Path(__file__).resolve().parents[2]
 
 
-@pytest.mark.skipif(not (ROOT / "cue").is_dir(), reason="needs the Motif repository")
-def test_packaged_library_matches_the_repository_cue_library():
-    packaged = {p.relative_to(motif.library()): p.read_text() for p in motif.library().rglob("*.cue")}
-    source = {p.relative_to(ROOT / "cue"): p.read_text() for p in (ROOT / "cue").rglob("*.cue") if "cue.mod" not in p.parts}
-    assert packaged == source, "python/src/motif/library is stale: run npm run build"
-
-
 @pytest.mark.skipif(not (ROOT / "package.json").is_file(), reason="needs the Motif repository")
 def test_python_and_npm_versions_agree():
     import json
@@ -173,6 +166,7 @@ def test_vendor_copies_the_library_into_a_module_and_cue_resolves_it(tmp_path):
     (stale / "old.cue").write_text("package old\n")
     target = motif.vendor(tmp_path)
     assert target == stale and not (target / "old.cue").exists()
+    assert sorted(p.name for p in target.iterdir()) == ["document", "presentation", "requirements"]
     assert (target / "requirements" / "requirements.cue").read_text() == (motif.library() / "requirements" / "requirements.cue").read_text()
     assert motif.load(tmp_path / "app").export("requirements") == {"a": "Be brief."}
     with pytest.raises(FileNotFoundError):

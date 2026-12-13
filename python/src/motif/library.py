@@ -32,5 +32,5 @@ def vendor(module: str | Path) -> Path:
         target.unlink()
     elif target.exists():
         shutil.rmtree(target)
-    shutil.copytree(library(), target, ignore=shutil.ignore_patterns("__pycache__"))
+    shutil.copytree(library(), target, ignore=shutil.ignore_patterns("cue.mod", "*.py", "__pycache__"))
     return target
