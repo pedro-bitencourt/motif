@@ -5,7 +5,7 @@ import "github.com/pedro-bitencourt/motif/presentation"
 // How a plan is presented: defaults for every section a plan has. Closed, so
 // an unknown section or option (a typo) is an error, not a silent no-op.
 // `S &` repeats the base's pattern constraint for the JSON Schema export,
-// which drops a pattern's fields from named properties (docs/cue.md).
+// which drops a pattern's fields from named properties (docs/library.md).
 let S = presentation.#Section
 
 #View: {

@@ -11,7 +11,7 @@ import (
 #Section: {
 	// A type that wants a section hidden by default sets #shown: false.
 	// Writing visible: *false | bool instead would meet this default, and two
-	// different defaults cancel each other (see docs/cue.md).
+	// different defaults cancel each other (see docs/library.md).
 	#shown:     bool | *true
 	visible:    bool | *#shown
 	order:      int

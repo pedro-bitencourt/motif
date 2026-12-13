@@ -6,7 +6,7 @@ too. Everything declared that lifts to Information is information about the
 value (effects, input, output, preserves, ...); a declaration that is itself a
 native object (describe, transform, ...) is associated with it; a malformed
 declaration raises. An application adds a declaration by using it: the
-foundation keeps no list.
+core keeps no list.
 
 Composition has no implicit overrides. An entry's effective information is
 signature ∧ scope ∧ declared ∧ discovered: unification, so a conflict is ⊥

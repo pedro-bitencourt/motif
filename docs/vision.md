@@ -1,21 +1,19 @@
-# Long-term direction
+# Vision
 
 Motif provides the general machinery, Fieldbook the science and pedrOS the
 personal environment. Motif may progressively become the
 domain-independent foundation of both applications, but only by
 extracting what actual use proves reusable. This is a direction, not a
-plan: whether the applications' computational cores can share machinery
-is a question to test, not a requirement.
+plan: each stage is a question to test, not a requirement.
 
 The stages are ordered by how well each is understood. None of them
 commits to the next.
 
 | Stage | Extraction |
 | --- | --- |
-| Now | Components, specifications and contracts (CUE), the universal editor, and the computational core (`motif.core`: composition and declared effects) |
-| Next | A shared functional UI runtime: `update(state, event) → (state, commands)` |
-| Later | Context, registration and representation resolution |
-| Later still | Executing compositions: runtimes, results, authority mechanisms |
+| Done (0.7.0) | The core (computation, information, registry and runtime, with policy hooks), the CUE library, the React components and the universal editor |
+| Now | Adoption: Fieldbook and pedrOS each pin the core and switch on their own evidence, recovery preserved |
+| Next | Presentation: a small vocabulary with recursive spatial composition, shared identity across representations and progressive resolution through the core ([presentation.md](presentation.md)) |
 | If justified | Generic persistence and structured results |
 
 Every stage must meet four conditions:
@@ -71,3 +69,20 @@ functionality, but missing structure never prevents ordinary use. An
 ordinary Python function never needs rewriting to become a "Motif
 function", and a plain document stays a plain document until a
 specification, template or contract is worth adding.
+
+## Principles
+
+Each addition follows these principles.
+
+| Principle | Meaning |
+| --- | --- |
+| AI-compatible, not AI-dependent | Everything works without a model. Plain-English requirements are carried as data; any assessment of them, by a person or an agent, is attached as data |
+| Specifies and presents; does not speculate | Motif reports what CUE evaluated. What it could not evaluate is reported as not evaluated, never guessed |
+| Integration over implementation | CUE validates and renders, RJSF generates forms, Mantine draws. Motif connects them and writes no parser, template language or constraint engine |
+| Symmetry encouraged, never compulsory | Documents may share shapes and presentation policy; nothing forces them to |
+| No mandatory object model | There is no class to inherit. Specifications, templates and ordinary objects stay independently usable values |
+
+Every addition also satisfies three rules: it has a concrete consumer (the
+extracting change switches an app to it and deletes the app's copy); it
+names no Fieldbook or pedrOS concept; and it reduces maintenance or
+conceptual complexity somewhere.

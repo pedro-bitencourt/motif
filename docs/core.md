@@ -1,78 +1,98 @@
-# `motif.core`
+# Core
 
-`motif.core` is the small computational core that Fieldbook and pedrOS
-share. You write ordinary functions; the core composes them, reads the
-structure of a composition, and describes values. It is one module of
-standard-library Python (3.12 or later) and stays within 600 lines, which CI
-checks. It never executes a composition. Runtimes, registries, authority and
-domain meaning stay in the applications.
+`motif.core` composes ordinary Python functions, says what is known about
+the values they take and produce, registers both, and runs compositions
+under the application's policies. Four modules hold it, each with one
+responsibility, and a Go evaluator answers every question about CUE.
 
-```python
-from motif.core import PURE, Effect, action, bind, effects, signature
-
-rows = bind(action(load_rows, {Effect.READ}))           # load_rows(path)
-design = bind(estimate, data=bind(clean, data=rows))   # plain functions
-effects(design)    # None: clean and estimate declare nothing, so unknown
-signature(design)  # (*, bandwidth: float = 50.0, path: str)
-bind(design, path="rows.csv")  # fills load_rows's path; nothing runs
-```
-
-## Surface
-
-The whole public surface fits in one table.
-
-| Name | What it is |
+| Module | Responsibility |
 | --- | --- |
-| `Effect`, `PURE` | The eight effects, a `StrEnum` with lowercase values; `PURE` is the empty set |
-| `Action(function, arguments={}, effects=None)` | A callable, its bound arguments, its declared effects |
-| `action(f, effects)` | Lift a callable; an `Action` passes through, re-declared only if `effects` is given |
-| `bind(node, **values)` | Fill free parameters anywhere in a composition |
-| `template(**parts)`, `assemble` | A pure action assembling named parts into a dict; `assemble` is its function |
-| `substitute(node, {old: new})` | Replace values or nodes by identity |
-| `children(node)` | Direct child nodes, by argument name |
-| `dependencies(node)` | The graph: each distinct reachable node → its children |
-| `walk(node)` | `(path, node)` for every occurrence, pre-order |
-| `parameters(node)` | *Provisional.* One node's free parameters, a list |
-| `signature(node)` | *Provisional.* The composition as one function, an `inspect.Signature` |
-| `effects(node)` | The union of declared effects, or None |
-| `call_arguments(f, values)` | `(args, kwargs)` for calling `f` with values by name |
-| `computation`, `rebuild`, `unresolved` | Generic functions an application extends for its own node and slot types |
-| `Reference(namespace, name, version=None)`, `reference` | A stable identity, and the generic that finds one |
-| `Descriptor(title, description, tags)`, `describe` | What a value is, and the generic that says it |
+| `computation.py` | `Computation`, `bind`, `rewrite`, `dependencies`: a function applied to arguments, possibly other computations; no execution |
+| `information.py` | `Information`, `UNDETERMINED`, `Result`: an immutable, lazy CUE value describing what is known; questions go to the evaluator |
+| `evaluator/` | `motif-cue`, CUE's own Go API in one long-lived process, one JSON line each way |
+| `registry.py` | `Registry`, `Entry`: names associated with values and their information, derived from signatures and declared |
+| `runtime.py` | `Runtime`, `ref`, `lookup`, `preserve`, `forget`, `Request`, `Record`, `Refused`, `Invalid`: realize computations under configured policies |
 
-## Invariants
+The model is the pair (value, information). A contract is S = (S_v, S_i) on
+each side of an invocation, and the role of each part is declared, never
+inferred. Plain Python that asks no question needs neither Go nor the
+evaluator.
 
-Every invariant below is tested in `python/tests/test_core.py`.
+## The surface
 
-| Concern | Invariant |
+Seventeen names are exported from `motif.core`; the table lists their
+members.
+
+| Name | Signature or members |
 | --- | --- |
-| Progressive use | A plain function needs no decorator, base class or Motif type. `bind` lifts it with unknown effects, and the function itself is never changed |
-| Effects | An action's effects are a `frozenset[Effect]`, or `None` for unknown. Unknown is never empty: one unknown node makes a composition's `effects` `None`. A declaration is the author's contract, not a proof |
-| Effect values | `Effect.READ == "read"`; members serialize, sort and compare as their lowercase values; `.name` is the uppercase name |
-| Arguments | An action's arguments are a read-only copy, shallow. Actions are immutable; every operation returns new nodes |
-| Identity | Realization follows identity. One node object used twice is one realization; two equal objects are two. Actions compare and hash by identity. `substitute` matches by identity |
-| Nodes | A node is any value for which `computation` returns an Action. A wrapper registers `computation` and `rebuild`, and every operation treats it as a node and rebuilds the same wrapper |
-| Children | Only nodes bound directly as arguments are children. Values, functions passed as data, unresolved slots and containers of actions are not |
-| Graph | `dependencies` includes the root, keys each distinct node once in pre-order, and maps a leaf to `()`; it is valid input to `graphlib.TopologicalSorter` |
-| `bind` | Each name fills the one distinct node where it is free, however deep. A name free in several distinct nodes is ambiguous (`TypeError`). A name free nowhere is an error, unless the root accepts `**kwargs` and has not bound it, in which case it becomes a new part. **Binding a bound name is always an error.** Nothing executes; unchanged parts keep their identity, and sharing survives |
-| `parameters` | The node's own unbound parameters in signature order. Variadics are listed, except a `**kwargs` already holding bound arguments. Nested nodes are not looked into, and it never raises for ambiguity |
-| `signature` | The free, non-variadic parameters of every distinct node, keyword-only: exactly what `bind` accepts by name. A name free in several nodes is never merged. If all have defaults it is omitted, and otherwise the call raises `TypeError` |
-| Slots | `unresolved(value)` marks a bound value the runtime must still resolve, such as a name looked up later. Such a value makes `effects` unknown. Resolving it is substitution, and policy |
-| `template` | Pure. Its parts may be values or nodes, and a part shared by identity is realized once |
-| `call_arguments` | Positional-only parameters go positionally. Names the signature lacks go to its `**kwargs`, or raise |
-| `Reference` | Equality and hashing include `version`. `str` writes `ns.name` or `ns.name@version`. `parse` splits at the first `.` and at `@` |
-| `describe` | The default says what a value is in Python's own terms. The title is a callable's name, otherwise its type's. The description is the first docstring paragraph with whitespace collapsed, and an instance takes its class's docstring. Python's built-in types and generated dataclass signatures give no description. Display forms, such as humanized titles, belong to the caller |
-| Extension | `describe`, `reference`, `computation`, `rebuild` and `unresolved` are `singledispatch` generics. Registrations are process-global, so register what a value *is*, never how to show it |
-| Execution | The core never calls a composed function. Evaluating each distinct node once in dependency order is about ten lines over `dependencies` and `call_arguments`, and the tests do exactly that |
+| `Computation`, `bind`, `rewrite`, `dependencies` | `bind(f, **arguments)` builds a node; `rewrite` maps a tree; `dependencies` lists each node's inputs |
+| `Information` | `Information(*values, **fields)`, `.cue(expression, **bindings)`, `.load(file or package)` (a snapshot of the files), `.any_of`, `&`, `\|`, `a["path"]`; questions `consistent`, `conflicts`, `concrete`, `export`, `determined`, `check`, `accepts`, `entails`; `source`, `schema` |
+| `UNDETERMINED` | the third answer, whose `bool()` raises |
+| `Result` | `Result(value, information)`: the only enriched return |
+| `Registry` | `Registry(name, *, information, bases, directory, **conventions)`; `register`, or `@registry(...)` as a decorator, `get`, `entry`, `entry_for`, `information(name)` |
+| `Runtime` | `Runtime(registry, *, resolve, authorize, describe, observe, record)`; `run`, `predict`, `effects`, `resolve`; `history`, read-only |
+| `ref`, `lookup` | `ref(env, name, optional=False)` names a registered value; `lookup(*envs)` resolves references before anything runs |
+| `preserve`, `forget` | keep or drop fields of information through a transformation |
+| `Request`, `Record`, `Refused`, `Invalid` | what a policy sees, what a run records, and the two refusals |
 
-## `parameters` and `signature` are provisional
+## Declarations
 
-A parameter's identity is its slot: the node and the name together. A name
-alone can be ambiguous. The same `data` in two nodes needs two values, and
-two names (`db`, `connection`) can mean one contextual value. Applications
-fill context differently: pedrOS fills every node's parameters by type at
-run time, and Fieldbook binds `workspace`, `runtime` and `home` by name in
-every node first. The core therefore offers only the two questions it can
-answer without policy, "what does this node still take" and "what can a
-caller supply to the whole by name". The names and shapes may change when
-one application needs the other's context rule.
+Eight declarations are read by the runtime; every other declaration is the
+application's own information.
+
+| Declaration | Constrains | Judged as |
+| --- | --- | --- |
+| `input`, `output` | the values (S_v); for a registered non-callable, `output` constrains the value itself | `exact(v) ≤ S_v`, with `exact(native) = ⊤` |
+| `input_information`, `output_information` | the information (S_i) | `facts ≤ S_i`, on established facts only |
+| `subject`, `preserves`, `forgets` | how information flows through the function (`T_f`) | lazily in CUE; `transform=` is the Python form, given information about every input |
+| `effects`, `accounts_for` | authorization | read by the policy for each invocation |
+
+`Annotated[T, "…"]` strings become `input_descriptions` and
+`output_description`; annotated constraints (`Ge`, `MaxLen`, from
+`annotated_types`) become information.
+
+## The rules
+
+These rules are what the runtime guarantees; each is tested in `tests/core/`.
+
+| Rule | Meaning |
+| --- | --- |
+| Membership is strict | A value satisfies `S_v` as it stands: CUE defaults never complete a Python value. `accepts` keeps `cue vet`'s completion and is documented as such |
+| Evidence must be consistent | ⊥ entails everything, so contradictory evidence is refused, never acquired |
+| The policy sees every invocation | With `authorize`, it decides every invocation `run` performs, pure and unregistered ones included; without it, unregistered and declared-pure invocations run and other registered ones are refused |
+| Callable arguments carry effects | A registered callable brings its declared effects; any other callable makes the effects unknown unless `accounts_for` lists the parameter |
+| Resolution is not invocation | A reference names its target literally and becomes what it denotes before anything runs; nothing it yields escapes authorization |
+| Hooks are trusted, failures contained | A hook that raises or returns non-information fails the run with `HookFailed`; a raising policy refuses; `record` never masks the outcome |
+| No implicit overrides | Effective information is signature ∧ scope ∧ declared ∧ discovered; a conflict is ⊥, refused when used. A name or callable is registered once across a registry's lineage; siblings stay independent |
+| The evaluator answers or fails | Missing, crashed, hung (`MOTIF_CUE_TIMEOUT`, 30 s) or malformed, it raises `EvaluatorUnavailable` and the next question starts afresh. A failure is never an answer |
+
+Declared effects are a contract for policy, not a sandbox: Motif never sees
+what a function does with objects it already holds.
+
+## The evaluator
+
+`information.EVALUATOR` is `MOTIF_CUE_EVALUATOR` when set, else
+`~/.cache/motif/<version>/motif-cue` (under `XDG_CACHE_HOME` when set), so
+an upgrade never talks to an old protocol. Three commands manage it.
+
+| Command | Does |
+| --- | --- |
+| `python -m motif evaluator path` | prints where core looks |
+| `python -m motif evaluator check` | if missing, downloads this version's release asset (darwin-arm64, linux-amd64), else builds it with Go; then asks a trivial question |
+| `python -m motif evaluator build` | builds the packaged Go source into that path (Go required) |
+
+## Limits
+
+The limits below are known and stated, not bugs.
+
+| Limit | Cause |
+| --- | --- |
+| A document relying on a CUE default must state the field | strict membership |
+| `entails` may answer False where True holds (builtin validators) | CUE's incompleteness; True is sound, False only refuses |
+| A callable computed during a run is not in plan-level `effects()` | it does not exist before the run; the invocation's authorization sees it |
+| Classes passed as arguments count as callables | Python's `callable`; declare `accounts_for` |
+| `history` reflects the last run to finish, under concurrent runs | it is published when each run ends |
+| Questions are not cached | deferred until a real pipeline needs it |
+
+`examples/fieldbook.py`, `examples/pedros.py`, `examples/briefing.py` and
+`examples/plans.py` show the core as the two applications would use it.

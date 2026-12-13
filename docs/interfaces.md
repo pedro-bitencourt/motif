@@ -1,11 +1,43 @@
-# The universal editor
+# Interfaces
+
+Interfaces are how one reaches Motif: the command line and the web
+realization. A thin MCP adapter would land here too. What one does with
+Motif, the application, is not part of this repository yet.
+
+## Command line
+
+`python -m motif` has two commands.
+
+| Command | Does |
+| --- | --- |
+| `vendor <module>` | Copies the CUE library into `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif` ([library.md](library.md)) |
+| `evaluator path \| check \| build` | Finds, fetches or builds core's CUE evaluator ([core.md](core.md)) |
+
+## The web realization
+
+`motif/interfaces/web/` holds React components on Mantine, built into the
+committed `dist/` and imported from npm as `motif`, `motif/editor` and
+`motif/styles.css`. Data goes in through props and choices come out through
+callbacks or links; neither application's runtime leaks in.
+
+| Export | What it is |
+| --- | --- |
+| `Collection` | Things to choose among: a list, or sections grouped by category, with search |
+| `Facts` | Labelled values, as a description list |
+| `SchemaForm`, `defaultsOf` | An action's form, derived from a JSON Schema |
+| `UniversalEditor` (`motif/editor`) | One editor for any document; needs the optional RJSF peers |
+
+`npm run gallery` opens every component live under several Mantine
+configurations (the stories are in `motif/interfaces/web/stories/`).
+
+## The universal editor
 
 `UniversalEditor` (from `motif/editor`) edits any document through one
 component. It knows no domain: the host application loads the document,
 checks and renders drafts, and saves with its own authority. Motif never
 persists anything.
 
-## Host interface
+### Host interface
 
 The host is five plain functions, of which only `load` is required.
 
@@ -27,7 +59,7 @@ CUE, and `constituents`: `{name, cue}` per specification it is composed
 from) and initial `findings`. The `labels` prop overrides item labels by
 field path, for example `{ "variables": "label" }`.
 
-## Tabs
+### Tabs
 
 A tab appears only when the host supplies what it needs, so a plain
 Markdown document gets Source and Preview and nothing else.
@@ -41,7 +73,7 @@ Markdown document gets Source and Preview and nothing else.
 | Presentation | `presentation` | A form over the effective presentation; edits are saved as the override, the difference from the defaults |
 | Preview | `host.render`, or `source` | Rendered GitHub-flavoured Markdown (tables, task lists) through `remark-gfm`; raw HTML is escaped, never rendered |
 
-## Findings
+### Findings
 
 Each finding has one of three statuses, and the editor shows each status
 differently.
@@ -53,7 +85,7 @@ differently.
 | `not_evaluated` | A rule a failure blocked, or an incomplete document | Specification tab under Rules, header count, and a notice that validation may be incomplete |
 | `not_evaluated` with `requirement: true` | A plain-English requirement: never evaluated by design, assessed outside Motif | Specification tab under Requirements, and its own header count; never raises the incomplete notice |
 
-## What the form guarantees
+### What the form guarantees
 
 The form sits between RJSF and the host; the table lists what a host can rely on.
 
@@ -68,34 +100,7 @@ The form sits between RJSF and the host; the table lists what a host can rely on
 RJSF never validates (`noValidate`): CUE is the only judge. RJSF uses Ajv's
 draft 2020-12 class because CUE exports that draft.
 
-## The Python package
-
-`motif` (in `python/`) wraps the `cue` CLI and has no other dependency.
-Data is JSON unified at a package's root, so `{"plan": {...}}` fills the
-package's `plan` field. The table lists its whole surface.
-
-| Call | Returns |
-| --- | --- |
-| `load(path)` | A `Spec` for a package directory (inside a CUE module) or a `.cue` file |
-| `spec.validate(data, partial=False)` | Failed findings, plus a status for each rule under `<root>.#rules` |
-| `spec.export(expression, data)` | The concrete value as JSON, defaults filled in |
-| `spec.schema(definition)` | JSON Schema, for editing only |
-| `spec.effective(definition, data=None)` | `{"cue", "readable", "rules", "constituents"}`: evaluated CUE and an outline, its fields in the order the document in `data` writes them (as the form orders them), then the rest alphabetically |
-| `spec.constituents()` | `[{"name", "cue"}]`: the package's own source, then each package it imports, transitively, from the module or `cue.mod/pkg`; the standard library is left out |
-| `spec.render(expression, data)` | Text, typically from `text/template` |
-| `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached. When anything in the enclosing value fails, even an unrelated rule, CUE exports nothing under it; the specification's requirements and the data's own are then reported as written |
-| `fmt(source)` | `cue fmt` output |
-| `library()` | The directory of Motif's CUE library inside the installed package |
-| `vendor(module)` | Copies the library to `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif`, replacing what is there; also `python -m motif vendor <module>` |
-| `__version__` | The installed version, equal to the npm package's |
-
-A rule is any field of a `#rules` struct. When a value fails, CUE does
-not evaluate what depends on it, and the CLI cannot say which rules ran;
-so after any failure outside a rule, every unreported rule is
-`not_evaluated` and a document-level `not_evaluated` finding says that
-validation may be incomplete.
-
-## Example
+### Example
 
 `examples/universal-editor` runs a synthetic research plan, a synthetic
 codebook and a Markdown note through the same editor; only the server's
@@ -104,3 +109,44 @@ codebook and a Markdown note through the same editor; only the server's
     cd examples/universal-editor
     uv run --project ../.. python server.py &
     npx vite --config web/vite.config.ts    # http://localhost:61061
+
+## Styling
+
+Appearance comes from Mantine, configured by each application. Motif ships
+no theme and no settings system, and its components respect whatever theme
+the application provides.
+
+| Mantine mechanism | Use it for |
+| --- | --- |
+| `createTheme` and `MantineProvider` | Colors, typography, spacing, radius, shadows, breakpoints for the whole app |
+| `Component.extend({ defaultProps })` | Defaults such as button variant or input size |
+| Styles API (`classNames`, `styles`) | Adjusting one part of one component |
+| CSS variables (`--mantine-spacing-sm`, `--mantine-color-dimmed`, …) | Custom CSS that follows the theme |
+| `mergeThemeOverrides` | Layering shared defaults, an app's identity and personal overrides |
+| Color scheme manager | Light and dark, and remembering the choice |
+
+Motif components style through Mantine props first. Where a stylesheet is
+simpler, `motif/styles.css` provides defaults that read only Mantine
+variables and sit in `@layer motif`, so any unlayered application CSS
+overrides them. Each component exposes stable class names
+(`motif-collection-item`, `motif-collection-fact`, …) and state as
+attributes (`aria-current`, `aria-expanded`, `data-flagged`) for the
+application to style. Motif never introduces a competing set of tokens.
+
+### Using the defaults
+
+Import `motif/styles.css` after Mantine's styles and before the
+application's own, so every Motif component has working defaults even when
+an application's overrides drift, and the application's CSS only needs to
+hold genuine overrides. The defaults cover layout; how labels and values
+read stays the application's.
+
+An application that imports Mantine's CSS per component must include the
+components Motif draws with. The table lists them.
+
+| Motif component | Mantine styles it needs |
+| --- | --- |
+| Collection | `Text`, `Input` (search field) |
+| Facts | none |
+| SchemaForm | `Stack`, `Text`, `Input`, `InlineInput`, `Switch`, `SegmentedControl`, `NumberInput`, `Combobox`, `Popover`, `Pill`, `PillsInput` |
+| UniversalEditor | All of Mantine's core styles (RJSF's Mantine theme uses most inputs), plus `@mantine/dates` for date widgets |

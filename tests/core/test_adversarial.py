@@ -162,7 +162,7 @@ def test_registering_one_callable_under_a_second_name_is_refused():
     assert b.information("tool")["effects"].export() == ["write"]
 
 
-def test_an_application_adds_a_declaration_without_changing_the_foundation():
+def test_an_application_adds_a_declaration_without_changing_the_core():
     scope = Registry("ops")
     scope.register("deploy", lambda: "done", effects={"network"}, risk="high", render=lambda v: f"<{v}>")
     entry = scope.entry("deploy")

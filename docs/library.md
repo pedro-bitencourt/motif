@@ -1,4 +1,58 @@
-# CUE behaviours
+# Library
+
+The library is Motif's CUE, one package per subject, shipped inside the
+Python package at `motif/library/` and imported as
+`github.com/pedro-bitencourt/motif/<package>`. Only subjects with content
+exist; templates get a directory with their first member.
+
+| Package | Holds |
+| --- | --- |
+| `document` | Non-empty text, ISO dates, recursive sections of typed blocks (paragraph, list, checklist, table) and the Markdown of a block |
+| `requirements` | `#Requirements`: plain-English requirements keyed by a stable id, carried as data and never evaluated |
+| `presentation` | Section policy for a sectioned document: visibility, order, titles, numbering ([presentation.md](presentation.md)) |
+
+## Getting the library
+
+An application's CUE module vendors the library into its `cue.mod/pkg/`,
+which CUE resolves without a registry:
+
+    uv run python -m motif vendor path/to/cue-module   # or motif.vendor(path)
+
+Run it again after upgrading the pin; it replaces the vendored copy with the
+installed package's, so the CUE always matches the pin. Commit the copy or
+ignore it and vendor at startup. The repository's own examples and fixtures
+symlink `motif/library` instead.
+
+## The CUE engine, `motif.cue`
+
+`motif.cue` runs the `cue` command line (v0.18) for specifications and turns
+its errors into findings; it stays until core's `Information` replaces it.
+The top-level `motif` re-exports it.
+Data is JSON unified at a package's root, so `{"plan": {...}}` fills the
+package's `plan` field. The table lists its whole surface.
+
+| Call | Returns |
+| --- | --- |
+| `load(path)` | A `Spec` for a package directory (inside a CUE module) or a `.cue` file |
+| `spec.validate(data, partial=False)` | Failed findings, plus a status for each rule under `<root>.#rules` |
+| `spec.export(expression, data)` | The concrete value as JSON, defaults filled in |
+| `spec.schema(definition)` | JSON Schema, for editing only |
+| `spec.effective(definition, data=None)` | `{"cue", "readable", "rules", "constituents"}`: evaluated CUE and an outline, its fields in the order the document in `data` writes them (as the form orders them), then the rest alphabetically |
+| `spec.constituents()` | `[{"name", "cue"}]`: the package's own source, then each package it imports, transitively, from the module or `cue.mod/pkg`; the standard library is left out |
+| `spec.render(expression, data)` | Text, typically from `text/template` |
+| `spec.requirements(expression, data, assessments)` | Each plain-English requirement as `not_evaluated`, with any assessment attached. When anything in the enclosing value fails, even an unrelated rule, CUE exports nothing under it; the specification's requirements and the data's own are then reported as written |
+| `fmt(source)` | `cue fmt` output |
+| `library()` | The directory of Motif's CUE library inside the installed package |
+| `vendor(module)` | Copies the library to `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif`, replacing what is there; also `python -m motif vendor <module>` |
+| `__version__` | The installed version, equal to the npm package's |
+
+A rule is any field of a `#rules` struct. When a value fails, CUE does
+not evaluate what depends on it, and the CLI cannot say which rules ran;
+so after any failure outside a rule, every unreported rule is
+`not_evaluated` and a document-level `not_evaluated` finding says that
+validation may be incomplete.
+
+## CUE behaviours
 
 CUE is authoritative in Motif. Its semantics are learned and written
 down here, never "corrected" by Motif. Each behaviour was checked with
@@ -16,7 +70,7 @@ CUE v0.18.0; the table says what it means for a specification.
 | `&&` does not short-circuit in comprehensions | `if i > 0 && xs[i-1] ...` fails at `i = 0` | Guard with separate clauses: `if i > 0 let p = xs[i-1] if ...` |
 | Hidden fields are package-scoped | `_rule` in one package is not reachable from another | Motif's named rules live in a definition field, `#rules`, which any package can reach |
 
-## What the JSON Schema export loses
+### What the JSON Schema export loses
 
 JSON Schema carries the structure a form needs; CUE stays the contract.
 The table lists what `cue def --out jsonschema` keeps and loses.
@@ -36,7 +90,7 @@ The table lists what `cue def --out jsonschema` keeps and loses.
 | A definition unified with more fields | `$ref` beside `properties`; forms draw only one | The editor merges the reference into the properties |
 | Partial vs complete | One notion of `required` | `validate(partial=True)` runs CUE with `-c=false` |
 
-## Where declaration order survives
+### Where declaration order survives
 
 The editor wants fields in the order a definition declares them; the table
 records what CUE v0.18.0 offers, which is why the editor takes the order from
@@ -50,7 +104,7 @@ the document instead.
 | `cue export` of a document | Kept when the document's order agrees with the declaration; otherwise alphabetical | Only as a check |
 | `cue def --out openapi` | Kept, defaults too | No: fails on definitions whose rules need concrete values (`#rules`, `MinItems`) |
 
-## How an application gets the library
+### Routes to an imported module
 
 CUE v0.18.0 offers three routes to an imported module; Motif uses the
 legacy `cue.mod/pkg` directory because it needs no service and no network.

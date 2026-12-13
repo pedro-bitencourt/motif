@@ -444,7 +444,7 @@ def _reply(process: subprocess.Popen, op: str) -> dict:
         chunk = os.read(process.stdout.fileno(), 1 << 16)
         if not chunk:
             raise EvaluatorUnavailable(f"The Motif CUE evaluator exited{_stop()}; the next question starts a "
-                                       "fresh one, or rebuild it with ./run.sh.")
+                                       "fresh one, or rebuild it with `python -m motif evaluator build`.")
         line += chunk
     try:
         reply = json.loads(line)
