@@ -1,5 +1,5 @@
 import "@mantine/core/styles.layer.css";
-import "../src/styles.css";
+import "../motif/interfaces/web/assets/styles.css";
 import { MantineProvider } from "@mantine/core";
 import type { ReactNode } from "react";
 import { configure } from "./themes";

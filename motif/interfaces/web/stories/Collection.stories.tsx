@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Collection, type CollectionItem } from "../src";
-import { configuration } from "../.ladle/themes";
+import { configuration } from "../../../../.ladle/themes";
 
 export default { title: "Collection", ...configuration };
 

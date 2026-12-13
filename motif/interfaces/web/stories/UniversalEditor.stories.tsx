@@ -1,5 +1,5 @@
 import { type EditorHost, type Finding, UniversalEditor } from "../src/editor";
-import { configuration } from "../.ladle/themes";
+import { configuration } from "../../../../.ladle/themes";
 
 export default { title: "UniversalEditor", ...configuration };
 

@@ -1,16 +1,16 @@
-// Unit tests of the editor's pure helpers: node --test test/
+// Unit tests of the editor's pure helpers: node --test tests/interfaces/web/
 /// <reference types="node" />
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { MarkdownPreview } from "../src/editor/markdown.ts";
+import { MarkdownPreview } from "../../../motif/interfaces/web/src/editor/markdown.ts";
 import { getDefaultFormState } from "@rjsf/utils";
 import validator from "@rjsf/validator-ajv8";
 import {
   attempt, difference, type Finding, formDefaults, isNewKey, itemLabel, normalize, ordered, place, specificationViews, summarize, tabsFor, uiFor, within,
   withConstants, withoutConstants,
-} from "../src/editor/schema.ts";
+} from "../../../motif/interfaces/web/src/editor/schema.ts";
 
 test("normalize merges a pattern-constraint allOf so named fields are not free-form keys", () => {
   const schema = normalize({

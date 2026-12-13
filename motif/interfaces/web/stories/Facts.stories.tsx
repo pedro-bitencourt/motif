@@ -1,5 +1,5 @@
 import { Facts } from "../src";
-import { configuration } from "../.ladle/themes";
+import { configuration } from "../../../../.ladle/themes";
 
 export default { title: "Facts", ...configuration };
 

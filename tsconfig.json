@@ -17,9 +17,8 @@
     "allowImportingTsExtensions": true
   },
   "include": [
-    "src",
-    "stories",
-    ".ladle",
-    "test"
+    "motif/interfaces/web",
+    "tests/interfaces/web",
+    ".ladle"
   ]
 }

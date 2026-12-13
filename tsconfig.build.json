@@ -3,10 +3,10 @@
   "compilerOptions": {
     "noEmit": false,
     "declaration": true,
-    "rootDir": "src",
+    "rootDir": "motif/interfaces/web/src",
     "allowImportingTsExtensions": false
   },
   "include": [
-    "src"
+    "motif/interfaces/web/src"
   ]
 }

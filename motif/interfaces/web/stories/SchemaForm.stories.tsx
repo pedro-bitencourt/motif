@@ -1,7 +1,7 @@
 import { Button } from "@mantine/core";
 import { useState } from "react";
 import { type JsonSchema, SchemaForm, defaultsOf } from "../src";
-import { configuration } from "../.ladle/themes";
+import { configuration } from "../../../../.ladle/themes";
 
 export default { title: "SchemaForm", ...configuration };
 

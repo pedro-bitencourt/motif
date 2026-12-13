@@ -1,4 +1,4 @@
-// Builds src/ into dist/ with tsc, or (--check) builds into a scratch
+// Builds motif/interfaces/web/src/ into dist/ with tsc, or (--check) builds into a scratch
 // directory and fails if the committed dist/ differs. dist/ is committed
 // so a git install needs no build step and no devDependencies.
 import { execFileSync } from "node:child_process";
@@ -10,7 +10,7 @@ const check = process.argv.includes("--check");
 const out = check ? mkdtempSync(join(tmpdir(), "motif-")) : "dist";
 if (!check) rmSync(out, { recursive: true, force: true });
 execFileSync("npx", ["tsc", "-p", "tsconfig.build.json", "--outDir", out], { stdio: "inherit" });
-cpSync("src/styles.css", join(out, "styles.css"));
+cpSync("motif/interfaces/web/assets/styles.css", join(out, "styles.css"));
 
 if (check) {
   const files = dir => readdirSync(dir).flatMap(name =>
