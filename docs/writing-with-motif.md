@@ -80,16 +80,54 @@ return the same six project identifiers as the Motif screen at 345 kV.
 Record the Fieldbook release alongside the CSV digest from Motif so you
 can identify the two inputs when repeating the comparison.
 
-On the same release, select the two delay readings for each project to
-see what needs a docket review. The readings for P04 differ by a month.
-The screening outcome establishes which projects enter the review.
-The docket and the reviewer's judgment establish what the readings support.
+### Carry a query result into the review
 
-The Data page binds the selected release to Fieldbook's existing query
-operation. **Run query** supplies the SQL and presents the table it
-returns. Selecting P04 in Review uses the project identifier from the
-result to find the source excerpt. This is an application composition
-over release references, computation and interaction.
+Run this from the Fieldbook checkout with its Motif evaluator available.
+Set `corridor_workspace` to the disposable workspace you built above.
+The query finds disagreements between two available readings.
+
+```sh
+corridor_workspace=/path/to/copied/corridors
+uv run --locked python - "$corridor_workspace" <<'PY'
+import sys
+from pathlib import Path
+
+from fieldbook.runtime import Reference, Runtime, bind, operations
+from motif.core import Information
+
+release = Reference.parse("corridors.high_voltage@v1")
+sql = """
+    SELECT project_id, delay_months, second_reading_months
+    FROM data
+    WHERE delay_months <> second_reading_months
+    ORDER BY project_id
+"""
+with Runtime() as runtime:
+    workspace = runtime.open_workspace(Path(sys.argv[1]))
+    query = bind(operations.query, workspace=workspace, release=release, sql=sql)
+    readings = runtime.run(query, workspace).value
+
+review = Information.cue("{title: string, disagreements: int & >=0}") & {
+    "release": str(release),
+    "disagreements": len(readings),
+}
+print(f"{review['disagreements'].export()} disagreement in {review['release'].export()}")
+print(readings.to_string(index=False))
+PY
+```
+
+The fixture reports one disagreement, with readings of 27 and 26 months
+for P04. The count comes from the returned table and the title remains
+open. The Data page's **Run query** calls the same operation and supplies
+the workspace for you. Use P04 in Review to locate the docket excerpt and
+judge what the source supports.
+
+Binding the published release reuses Fieldbook's 345 kV restriction.
+The review query only needs SQL for the question about the readings.
+Fieldbook owns the restriction, codebook, release identity, authorization
+and run record. Motif combines the observed count and its release with
+the unfinished review. Judgment about the readings belongs to the
+reviewer in Fieldbook.
 
 When you add an operation that changes state, declare its effect in the
 registry and let the application's policy decide whether to invoke it.
