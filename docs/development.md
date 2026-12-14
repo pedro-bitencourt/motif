@@ -1,5 +1,9 @@
 # Development
 
+Start with [Writing Motif](writing-motif.md) for core and library changes.
+Use [Writing with Motif](writing-with-motif.md) for consumer code and the
+runnable corridor review.
+
 `dev/check` runs every check CI runs and is the one entry point for agents
 and for pedrOS's `projects.check`. It needs node, uv, Go and the `cue`
 command line (v0.18), and stops at the first failure. The table lists what
@@ -11,6 +15,7 @@ it runs, in order.
 | CUE evaluator, built from source into `build/motif-cue` | `python -m motif evaluator build`, with `MOTIF_CUE_EVALUATOR` set |
 | Core and library tests (Python) | `uv run --locked pytest -q` |
 | CUE library and the example's specifications | `cue fmt --check` and `cue vet` |
+| Runnable progressive resolution example | `uv run --locked python -m examples.progressive_resolution` |
 | The example host loads every document | `examples/universal-editor/server.py` |
 
 There is no line budget: size is a diagnostic, not a target.

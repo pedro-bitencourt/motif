@@ -1,5 +1,8 @@
 # Core
 
+[Writing with Motif](writing-with-motif.md) walks through resolution using
+these contracts in a runnable corridor review.
+
 `motif.core` composes ordinary Python functions, says what is known about
 the values they take and produce, registers both, and runs compositions
 under the application's policies. Four modules hold it, each with one

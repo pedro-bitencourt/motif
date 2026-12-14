@@ -19,6 +19,12 @@ Where Motif is going, and the principles every addition follows, are in
 [docs/vision.md](docs/vision.md); how to check and release it is in
 [docs/development.md](docs/development.md).
 
+## Writing guides
+
+[Writing Motif](docs/writing-motif.md) is for core and library contributors.
+[Writing with Motif](docs/writing-with-motif.md) is for application authors
+and includes a runnable example of progressive resolution.
+
 ## Install
 
 Pin a tag; the lockfile records the commit. For the web realization:
@@ -61,7 +67,7 @@ motif/
   cue.py         the CUE command-line engine, until core replaces it
 examples/        the core as Fieldbook and pedrOS use it; the universal editor
 tests/           core/, library/, interfaces/web/
-docs/  dev/      six documents; check and build.mjs
+docs/  dev/      guides and references; check and build.mjs
 dist/            the built web realization, committed
 ```
 

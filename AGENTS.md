@@ -5,6 +5,10 @@ Motif is a small foundation shared by Fieldbook and pedrOS: a core
 CUE library, and interfaces (a CLI and a React realization). Read `README.md`
 and `docs/` first. These rules apply to every agent working here.
 
+Use [Writing Motif](docs/writing-motif.md) for library changes and
+[Writing with Motif](docs/writing-with-motif.md) when composing it
+in an application.
+
 | Rule | Detail |
 | --- | --- |
 | Check before committing | `dev/check` runs everything CI runs (frontend, evaluator, Python, CUE, examples); it needs node, uv, Go and cue. See `docs/development.md` |
