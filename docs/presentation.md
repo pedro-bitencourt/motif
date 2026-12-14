@@ -76,3 +76,25 @@ glossary notes where. Only the words in use are listed.
 General patterns (browse, inspect, edit, compare) belong in Motif once two
 pages compose the same pieces the same way. Domain patterns (review a
 measurement, build a release) stay in their application.
+
+## Identity composition
+
+Applications with their own renderer can import the dependency-free
+`motif/identity` subpath. It resolves a validated sparse specialization
+against a catalog of base identities. Its fields describe the same
+palette, typography, layout and attention choices used by the
+presentation identity. The application owns validation at its input
+boundary, rendering, and settings storage.
+
+```ts
+import { composeIdentity, type IdentitySpecialization } from "motif/identity";
+
+const specialization: IdentitySpecialization = {
+  identity: "iron",
+  overrides: { attention: { selected: "accent" } },
+};
+const resolved = composeIdentity(identities, specialization);
+```
+
+Groups inherit properties omitted from the specialization. Composition
+leaves the original catalog unchanged and throws for an unknown key.
