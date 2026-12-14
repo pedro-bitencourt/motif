@@ -4,7 +4,7 @@ Start with the Python operation that solves the domain problem. Add
 Motif when the application needs to bind values later, describe an
 operation before running it, check a contract, or record an invocation.
 
-## Follow a partial review
+## Resolve a corridor review
 
 From a Motif checkout, make the evaluator available and run the example.
 
@@ -14,20 +14,53 @@ uv run --locked python -m examples.progressive_resolution
 uv run --locked python -m examples.progressive_resolution --title "Corridor review"
 ```
 
-The example progressively resolves one corridor review.
+In [the corridor review](../examples/progressive_resolution.py),
+`screen_projects` is a regular Python function. Call it directly when
+the records and threshold are already available. The example adds Motif
+to preserve where the records came from and carry the review forward
+while the title remains open.
 
-| Step | What becomes known |
-| --- | --- |
-| Constrain the review with CUE `Information` | Supply the voltage threshold and leave the title open. |
-| Observe the source and register its value | Record the source name and digest. Use `ref` and `bind` to connect the records to the Python screen. |
-| Ask `Runtime.predict` | The transformation carries the source and the threshold. The number of matching rows is still unknown. |
-| Run the independent screen | Python returns the identifiers, `Result` supplies the observed count, and the runtime records the invocation. The title can stay absent. |
-| Add the title when supplied | Unify it with the review. The screening result and its provenance remain intact. |
+1. Refine the CUE review pattern with the threshold and bind it to the
+   screen. The computation can wait for its `projects` argument.
+2. Observe the CSV bytes. Parse them into named `Project` values and
+   register the values with the source name and digest. Bind `projects`
+   to a reference to that entry.
+3. Read `known_before_run`. The threshold comes from the review pattern.
+   `Runtime.predict` describes which source information the screen will
+   carry through. The selected projects and their count are still open.
+4. Run the screen. Unify its acquired provenance and the selected
+   projects with the review pattern. Derive the count with
+   `len(selected)`. Project the identifiers separately for comparison
+   with Fieldbook.
+5. Unify a supplied title with the same review. Run both commands and
+   compare their selected projects, count and digest. These agree whether
+   the title arrives or stays open.
 
 A CUE default picks an admissible value at export. Evidence comes from
 an actual observation or execution. For a revised CSV, run the screen
 against the new source and retain both digests if comparing the two
 results. Each digest identifies the bytes observed in its own run.
+
+## Derive a shape before transposing
+
+```sh
+uv run --locked python -m examples.partial_transpose
+```
+
+[Partial transpose](../examples/partial_transpose.py) starts with a
+rectangular matrix known to have three columns and a positive but
+unspecified row count. The relationship
+`{rows: source.columns, columns: source.rows}` gives its transpose
+three rows immediately. Its column count stays open, so read the known
+row field and use `determined()` to check the column field before
+exporting it.
+
+When the two-by-three matrix arrives, unify its observed dimensions
+with the input pattern and derive the now-complete output shape. Run
+the Python transpose and unify its measured shape with that
+description. The example prints three rows and two columns along with
+the values. The relation can be used on its own whenever a caller
+only needs the dimensions.
 
 ## Apply the boundary in Fieldbook
 
@@ -51,6 +84,12 @@ On the same release, select the two delay readings for each project to
 see what needs a docket review. The readings for P04 differ by a month.
 The screening outcome establishes which projects enter the review.
 The docket and the reviewer's judgment establish what the readings support.
+
+The Data page binds the selected release to Fieldbook's existing query
+operation. **Run query** supplies the SQL and presents the table it
+returns. Selecting P04 in Review uses the project identifier from the
+result to find the source excerpt. This is an application composition
+over release references, computation and interaction.
 
 When you add an operation that changes state, declare its effect in the
 registry and let the application's policy decide whether to invoke it.

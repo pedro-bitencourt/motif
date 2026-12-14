@@ -18,8 +18,9 @@ step "CUE library and examples"
 (cd examples/universal-editor/specs && cue fmt --check ./... && cue vet -c=false ./... \
   && cue vet -c ./sample-plan ../content/sample-plan.json \
   && cue vet -c ./sample-codebook ../content/sample-codebook.json)
-step "progressive resolution example"
+step "progressive resolution and partial transpose examples"
 uv run --locked python -m examples.progressive_resolution
+uv run --locked python -m examples.partial_transpose
 
 step "example host"
 (cd examples/universal-editor && uv run --project ../.. python -c "import server; [server.load(i) for i in server.DOCUMENTS]")

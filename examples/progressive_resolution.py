@@ -4,9 +4,10 @@ import argparse
 import csv
 import hashlib
 import json
+from dataclasses import dataclass
 from pathlib import Path
 
-from motif.core import Information, Registry, Result, Runtime, bind, preserve, ref
+from motif.core import Information, Registry, Runtime, bind, preserve, ref
 
 
 REVIEW = Information.cue("""{
@@ -21,30 +22,27 @@ P03,230
 """
 
 
-def describe_screen(
-    inputs: dict[str, Information], arguments: dict,
-) -> Information:
-    return preserve(inputs["projects"], "source", "digest") & {
-        "minimum_kv": arguments["minimum_kv"],
-    }
+@dataclass(frozen=True)
+class Project:
+    project_id: str
+    voltage_kv: int
 
 
 def screen_projects(
-    projects: tuple[tuple[str, int], ...], minimum_kv: int,
-) -> Result:
-    """Screen project identifiers by the threshold used by the consumer."""
-    selected = tuple(
-        project for project, voltage in projects if voltage >= minimum_kv
-    )
-    return Result(selected, Information(rows=len(selected)))
+    projects: tuple[Project, ...], minimum_kv: int,
+) -> tuple[Project, ...]:
+    """Keep the projects that meet the review's voltage threshold."""
+    return tuple(project for project in projects if project.voltage_kv >= minimum_kv)
 
 
 def review(corridors: Path | None, minimum_kv: int, title: str | None) -> dict:
     """Observe the source, run the independent screen, and refine the review."""
     pattern = REVIEW & {"minimum_kv": minimum_kv}
+    screen = bind(screen_projects, minimum_kv=pattern["minimum_kv"].export())
+
     source = corridors.read_bytes() if corridors else DEMO.encode()
     projects = tuple(
-        (record["project_id"], int(record["voltage_kv"]))
+        Project(project_id=record["project_id"], voltage_kv=int(record["voltage_kv"]))
         for record in csv.DictReader(source.decode().splitlines(keepends=True))
     )
     observation = Information(
@@ -54,23 +52,26 @@ def review(corridors: Path | None, minimum_kv: int, title: str | None) -> dict:
     registry = Registry("corridors")
     registry.register("projects", projects, information=observation)
     registry.register(
-        "screen", screen_projects, effects=(), transform=describe_screen,
+        "screen", screen_projects, effects=(), subject="projects",
+        preserves=("source", "digest"),
     )
-    composition = bind(
-        screen_projects, projects=ref(registry, "projects"),
-        minimum_kv=pattern["minimum_kv"].export(),
-    )
+    composition = bind(screen, projects=ref(registry, "projects"))
     records: list = []
     runtime = Runtime(registry, record=records.append)
     prediction = runtime.predict(composition)[composition]
     selected, acquired = runtime.run(composition)
-    resolved = pattern & acquired
+    resolved = pattern & acquired & Information(
+        selected_projects=selected, rows=len(selected),
+    )
     if title is not None:
         resolved &= {"title": title}
     return {
-        "known_before_run": prediction.export(),
+        "known_before_run": preserve(
+            pattern & prediction, "minimum_kv", "source", "digest",
+        ).export(),
         "title_known_before_run": pattern["title"].determined() is True,
-        "selected": list(selected),
+        "selected_projects": resolved["selected_projects"].export(),
+        "selected": [project.project_id for project in selected],
         "observed_rows": resolved["rows"].export(),
         "recorded_operation": records[0].steps[0][0],
         "title": resolved["title"].export() if title is not None else None,

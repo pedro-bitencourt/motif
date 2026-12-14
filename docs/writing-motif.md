@@ -1,32 +1,58 @@
 # Writing Motif
 
-Motif development makes information, native computation and governed
-realization easier to compose. The [core reference](core.md) defines the
-existing contracts. The [development guide](development.md) covers
-checks and release authority.
+Start with a consumer's operation and ask which information it can use
+before execution, which it gains afterward, and who can authorize the
+invocation. Run the [corridor review](../examples/progressive_resolution.py)
+and [partial transpose](../examples/partial_transpose.py) to see two
+different answers.
 
-The [corridor review](../examples/progressive_resolution.py) provides a
-small boundary to inspect. The comparison starts with what the consumer
-needs and identifies which mechanism already provides it.
+## Keep the function about its input and output
 
-| Consumer need | Existing mechanism |
+The corridor screen takes project records and a voltage threshold. It
+returns the selected records, so a later step can inspect their voltages,
+project their identifiers, or count them.
+
+```python
+return tuple(project for project in projects if project.voltage_kv >= minimum_kv)
+```
+
+The earlier version returned identifiers and attached `rows` with
+`Result`. Returning projects preserves values for the next consumer.
+At the review boundary, `len(selected)` derives the count from the same
+collection that supplies the identifiers. Use `Result` when a function
+has information that a caller cannot recover from its returned value,
+such as a solver's termination reason.
+
+## Compare the machinery at the boundary
+
+| Consumer need | Existing machinery and what the caller supplies |
 | --- | --- |
-| Apply a voltage threshold to project records | Keep the selection loop in an ordinary Python function. The function can be called independently. |
-| Describe the screen before it runs | Register an information transformation for the function. It carries the source observation and derives the known threshold. |
-| Keep another part of the review open | Represent the incomplete review as `Information`. Bind the inputs of the independent screen and leave the title unresolved. |
-| Preserve what happened | Use the observed source digest and the runtime record. The screen supplies its row count when it runs. |
-| Decide whether to run an effectful operation | Declare effects at registration. The application policy answers at invocation time. |
+| Select matching projects now | Call `screen_projects(projects, minimum_kv)`. Python needs the two arguments. |
+| Choose the threshold before finding the source | Use `bind` twice. The application decides where the source comes from and when to supply it. |
+| Reuse a named source with provenance and record the invocation | Register the source value and its observation. Register the screen with its effects and its preservation rule. Compose with `ref` and run with a record hook. |
+| Derive transpose dimensions while the matrix is absent | Call `transposed_shape` on CUE information. It takes the input dimensions as information. Native transposition takes the matrix when it arrives. |
 
-Keep authoritative facts with the value or relationship they describe.
-Derive meaning from signatures, observations and existing declarations
-when the source supports it. Use composition to connect these facts
-instead of carrying a second input schema or source record.
+The screen registration uses `subject="projects"` and
+`preserves=("source", "digest")`. The earlier version supplied a
+transformation callback for this projection and the threshold. The
+threshold already belongs to the review pattern, so its value is
+available before the call. The preservation declaration describes the
+relationship between source and result, and the application unifies its
+threshold with the predicted or acquired information at the review
+boundary.
 
-Before extracting a mechanism, identify independent consumers that
-need the same operation and show how their code becomes simpler.
-The example uses the existing registry, CUE information and runtime.
-The placement of selection and judgment, and any common resolver API,
-remain open. Application policy continues to own authorization.
+The transpose relation needs both dimension names to express its
+mapping. One CUE expression describes that mapping when either dimension
+is still open. The same function derives the completed output shape after
+the input shape is observed. The native transpose runs separately.
 
-To try the example and follow it into a Fieldbook workspace, see
+The caller still chooses which independent work to run, when facts arrive,
+and which record or source observation belongs to a review. These two
+examples leave those choices visible in ordinary code. Consider an
+extraction when another consumer repeats the same decisions or
+translation. Both examples use the existing Core API.
+
+The [core reference](core.md) defines the contracts. The
+[development guide](development.md) covers checks and release authority.
+For commands and the Fieldbook walkthrough, see
 [Writing with Motif](writing-with-motif.md).
