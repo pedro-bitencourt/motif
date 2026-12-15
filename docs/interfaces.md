@@ -122,6 +122,10 @@ draft 2020-12 class because CUE exports that draft.
 codebook and a Markdown note through the same editor; only the server's
 `DOCUMENTS` table differs between them.
 
+The example shell uses Motif's full lockup on wider screens, its 24 px
+optical mark on narrow screens, and its 16 px favicon. The example owns
+these assets and their placement.
+
     cd examples/universal-editor
     uv run --project ../.. python server.py &
     npx vite --config web/vite.config.ts    # http://localhost:61061

@@ -4,13 +4,14 @@
 import "@mantine/core/styles.css";
 import "@mantine/dates/styles.css";
 import "motif/styles.css";
-import { Container, Group, MantineProvider, Paper } from "@mantine/core";
+import { Box, Container, Group, MantineProvider, Paper } from "@mantine/core";
 import { Collection } from "motif";
 import { type EditorHost, UniversalEditor } from "motif/editor";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 type Listed = { id: string; title: string; render: boolean; context: boolean };
+const identity = `${import.meta.env.BASE_URL}identity/`;
 const get = (url: string) => fetch(url).then(r => r.json());
 const post = (url: string, body: unknown) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then(r => r.json());
@@ -34,6 +35,11 @@ function Page() {
   return <Container size="xl" py="md">
     <Group align="flex-start" wrap="nowrap">
       <Paper withBorder w={230} p={4}>
+        <picture>
+          <source media="(width < 48em)" srcSet={`${identity}motif-mark-24.svg`} />
+          <Box component="img" src={`${identity}motif-logo.svg`} alt="Motif"
+            display="block" w={{ base: 24, sm: "100%" }} h="auto" bg="#F6F2E9" />
+        </picture>
         <Collection label="Documents" selected={id} onSelect={setId}
           items={documents.map(d => ({ key: d.id, title: d.title }))} />
       </Paper>
