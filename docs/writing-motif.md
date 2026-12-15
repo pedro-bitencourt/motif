@@ -7,6 +7,33 @@ invocation. Run the [corridor review](../examples/progressive_resolution.py),
 [partial projection](../examples/partial_projection.py) to compare the
 information each operation needs.
 
+## Write a semantic signature
+
+Before choosing parameters, name the relationship, the information it
+transforms, and the entities essential to its meaning. Area relates a
+rectangle's width and height to a number. Context relates an informational
+need to its intended consumer. Record an essential dependency even when
+the surrounding context can supply it. Keep the Context consumer explicit
+as `context(motif, *, consumer)`. The same need can yield different
+relevant information for different consumers.
+
+Use `Information` for a value and for a description of ordinary Python
+functionality. An operation's description can state its required inputs,
+effects and result information. Python keeps its ordinary signature and
+computes the value when the caller supplies the inputs.
+
+Run the [area and context example](../examples/area_context.py) with
+`uv run --locked python -m examples.area_context`. The scoped context
+supplies a recorded width and its source for the area consumer, and
+only the source observation for the provenance inspection. Before
+execution, the caller knows the result unit and that the operation declares
+no effects. The height and numerical area remain open. A second
+observation supplies the height. The caller gives both dimensions to
+`area` and records the returned number as execution evidence alongside
+the two independent measurements. The example supplies context from a
+fixed fixture. In an application, the intended consumer informs relevance
+and the application's authority still governs reads and delivery.
+
 ## Keep the function about its input and output
 
 The corridor screen takes project records and a voltage threshold. It
