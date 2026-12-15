@@ -1,6 +1,6 @@
 [project]
 name = "motif"
-version = "0.7.2"
+version = "0.7.3"
 description = "Motif's computational core, its CUE library, and a thin wrapper over the CUE CLI"
 requires-python = ">=3.12"
 dependencies = ["annotated_types>=0.7"]
