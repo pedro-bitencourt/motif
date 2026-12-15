@@ -7,7 +7,7 @@ from typing import Annotated, Literal
 import pytest
 from annotated_types import Ge, Lt, MinLen
 
-from motif.core import UNDETERMINED, Information
+from motif.core import UNDETERMINED, Information, assess_requirement
 from motif.core.information import CALLS
 
 HERE = Path(__file__).parent
@@ -34,6 +34,22 @@ def test_python_values_types_and_constraints_join_directly():
     assert Person.entails(Adult) is False                  # CHANGED: native Subsume decides (was UNDETERMINED)
     named = Information(name=Annotated[str, MinLen(1)], kind=Literal["a", "b"])
     assert named.check({"name": "", "kind": "c"})          # both violations reported by CUE
+
+
+def test_requirement_assessment_checks_evidence_without_taking_defaults():
+    requirement = {"rows": Ge(30)}
+    assert assess_requirement(Information(rows=40, title=str), requirement) == ("admissible", ())
+    assert assess_requirement(Information(rows=int), requirement) == ("unresolved", ())
+    assert assess_requirement(Information.cue("{rows: *40 | int}"), requirement) == ("unresolved", ())
+    status, conflicts = assess_requirement(Information(rows=20), requirement)
+    assert status == "conflicting" and conflicts[0].startswith("rows:")
+
+
+def test_contradictory_evidence_is_conflicting_even_with_no_requirement():
+    evidence = Information(rows=20) & {"rows": 40}
+    status, conflicts = assess_requirement(evidence, Information())
+    assert status == "conflicting"
+    assert conflicts == tuple(evidence.conflicts())
 
 
 def test_structured_alternatives_both_spellings():

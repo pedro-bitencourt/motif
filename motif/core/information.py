@@ -43,7 +43,7 @@ import typing
 from collections.abc import Mapping, Sequence
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
-from typing import Any
+from typing import Any, Literal
 
 import annotated_types as at
 
@@ -197,6 +197,24 @@ class Information:
     def __repr__(self) -> str:
         text = " ".join(self.expr.split())
         return f"Information({text[:120]}{'…' if len(text) > 120 else ''})"
+
+
+def assess_requirement(
+    evidence: Information, requirement: Any,
+) -> tuple[Literal["admissible", "unresolved", "conflicting"], tuple[str, ...]]:
+    """Ask whether evidence establishes a requirement without using defaults.
+
+    Conflicts carry CUE diagnostics. Compatible evidence that fails to
+    establish the requirement stays unresolved. The application owns
+    authorization.
+    """
+    required = lift(requirement)
+    problems = tuple((evidence & required).conflicts())
+    if problems:
+        return "conflicting", problems
+    if evidence.entails(required) is True:
+        return "admissible", ()
+    return "unresolved", ()
 
 
 @dataclasses.dataclass(frozen=True)

@@ -10,25 +10,26 @@ from typing import TextIO
 import pandas as pd
 
 from examples.progressive_resolution import DEMO
-from motif.core import Information, preserve
+from motif.core import Information, assess_requirement, preserve
 
 
 def projected_shape(source: Information, variables: tuple[str, ...]) -> Information:
     """A projection preserves row count and takes its ordered columns from the request."""
     return Information.cue("""{
         rows: source.rows
-        columns: wanted & [...or(source.columns)]
-        width: len(wanted)
+        columns: wanted
+        width: len(columns)
     }""", source=source, wanted=variables)
 
 
-def describe(stream: TextIO, variables: tuple[str, ...]) -> Information:
+def describe(stream: TextIO, variables: tuple[str, ...]) -> tuple[Information, Information]:
     """Observe the header of an ordinary CSV with unique, named columns."""
     header = next(csv.reader(stream), [])
     if not header or "" in header or len(header) != len(set(header)):
         raise ValueError("Expected a CSV header with unique, non-empty column names.")
     source = Information.cue("{rows: int & >=0}") & {"columns": header}
-    return projected_shape(source, variables)
+    requirement = Information.cue("{columns: [...or(available)]}", available=source["columns"])
+    return projected_shape(source, variables), requirement
 
 
 def main() -> None:
@@ -42,11 +43,12 @@ def main() -> None:
     stream = source.open(encoding="utf-8-sig", newline="") if source else StringIO(DEMO)
     with stream:
         try:
-            plan = describe(stream, tuple(arguments.columns))
+            plan, requirement = describe(stream, tuple(arguments.columns))
         except ValueError as error:
             parser.error(str(error))
-        if conflicts := plan.conflicts():
-            parser.error("\n".join(conflicts))
+        status, conflicts = assess_requirement(plan, requirement)
+        if status != "admissible":
+            parser.error("\n".join(conflicts) or "The requested columns are unresolved.")
         report = {
             "before_rows": preserve(plan, "columns", "width").export(),
             "row_count_known": plan["rows"].determined() is True,

@@ -2,7 +2,7 @@
 
 import json
 
-from motif.core import Information
+from motif.core import Information, assess_requirement
 
 
 Matrix = tuple[tuple[int, ...], ...]
@@ -36,10 +36,13 @@ def main() -> None:
     matrix = ((12, 19, 14), (27, 31, 29))
     resolved_input = input_shape & shape_of(matrix)
     result = transpose(matrix)
-    resolved_output = transposed_shape(resolved_input) & shape_of(result)
+    observed_output = shape_of(result)
+    status, conflicts = assess_requirement(observed_output, transposed_shape(resolved_input))
+    if status != "admissible":
+        raise ValueError("; ".join(conflicts) or "The observed transpose shape is unresolved.")
     print(json.dumps({
         "before_matrix": before,
-        "after_matrix": resolved_output.export(),
+        "after_matrix": observed_output.export(),
         "transpose": result,
     }, indent=2))
 

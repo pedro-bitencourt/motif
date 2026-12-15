@@ -84,6 +84,31 @@ runs the pandas projection and checks its actual shape against the
 earlier description. Pass `--csv` with the shipped Fieldbook fixture
 path below to use its header and data.
 
+### Assess a requirement as evidence arrives
+
+Keep evidence and the requirement independently available for later
+comparison. For a review that requires an exact published release:
+
+```python
+from motif.core import Information, assess_requirement
+
+draft = Information(release=str)
+required = {"release": "corridors.high_voltage@v1"}
+status, conflicts = assess_requirement(draft, required)
+assert status == "unresolved"
+
+selected = draft & {"release": "corridors.high_voltage@v1"}
+status, conflicts = assess_requirement(selected, required)
+assert status == "admissible"
+```
+
+An observed release of `corridors.projects@v1` gives `conflicting`
+and reports the release field. A default can supply an admissible
+choice at export while this check still awaits evidence. When the
+assessment is admissible, the application still supplies and enforces
+the authority for the actual operation. For the query below,
+Fieldbook checks `READ` in its own runtime.
+
 ## Apply the boundary in Fieldbook
 
 The shipped Fieldbook corridor workspace registers a high-voltage view

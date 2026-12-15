@@ -23,14 +23,14 @@ evaluator.
 
 ## The surface
 
-Seventeen names are exported from `motif.core`; the table lists their
-members.
+The table lists the names exported from `motif.core`.
 
 | Name | Signature or members |
 | --- | --- |
 | `Computation`, `bind`, `rewrite`, `dependencies` | `bind(f, **arguments)` builds a node; `rewrite` maps a tree; `dependencies` lists each node's inputs |
 | `Information` | `Information(*values, **fields)`, `.cue(expression, **bindings)`, `.load(file or package)` (a snapshot of the files), `.any_of`, `&`, `\|`, `a["path"]`; questions `consistent`, `conflicts`, `concrete`, `export`, `determined`, `check`, `accepts`, `entails`; `source`, `schema` |
 | `UNDETERMINED` | the third answer, whose `bool()` raises |
+| `assess_requirement` | `assess_requirement(evidence, requirement)` returns `(status, conflicts)`. Consistent evidence that entails the requirement is `admissible`. Failed unification is `conflicting` and carries CUE diagnostics. Otherwise the requirement is `unresolved`. |
 | `Result` | `Result(value, information)`: the only enriched return |
 | `Registry` | `Registry(name, *, information, bases, directory, **conventions)`; `register`, or `@registry(...)` as a decorator, `get`, `entry`, `entry_for`, `information(name)` |
 | `Runtime` | `Runtime(registry, *, resolve, authorize, describe, observe, record)`; `run`, `predict`, `effects`, `resolve`; `history`, read-only |

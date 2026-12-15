@@ -54,6 +54,13 @@ requested order. The projected width comes from that list. The row
 count stays open because the header carries no count. Keep the normal
 value-side column check when the operation runs on a frame.
 
+Both examples use `assess_requirement` to check an information
+requirement. The projection checks the proposed columns against the
+header before reading rows. The transpose checks its measured result
+against the expected shape. In each case native CUE supplies the rule
+and the conflicting field messages. The caller decides how to show
+the outcome or whether to proceed.
+
 The caller still chooses which independent work to run, when facts arrive,
 and which record or source observation belongs to a review. These
 examples leave those choices visible in ordinary code. Consider an
