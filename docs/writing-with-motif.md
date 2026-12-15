@@ -62,6 +62,28 @@ description. The example prints three rows and two columns along with
 the values. The relation can be used on its own whenever a caller
 only needs the dimensions.
 
+### Plan a projection from the header
+
+Fieldbook's `columns` instrument checks each requested name against
+`data.columns` and returns the columns in the requested order. Use that
+ordinary operation when the frame is available. When only a CSV header
+is available, you can already prepare the output columns and reject a
+misspelling before parsing any rows.
+
+```sh
+uv run --locked python -m examples.partial_projection --describe-only voltage_kv project_id
+uv run --locked python -m examples.partial_projection voltage_kv project_id
+```
+
+The [example](../examples/partial_projection.py) reads a CSV with unique,
+non-empty header names. CUE unifies the requested list with a list whose
+elements must be known column names. This gives two columns in the
+requested order and leaves the row count open. Try `voltage_kv missing`
+to see the rejected request. The second command loads the bundled rows,
+runs the pandas projection and checks its actual shape against the
+earlier description. Pass `--csv` with the shipped Fieldbook fixture
+path below to use its header and data.
+
 ## Apply the boundary in Fieldbook
 
 The shipped Fieldbook corridor workspace registers a high-voltage view

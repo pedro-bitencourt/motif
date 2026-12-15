@@ -2,9 +2,10 @@
 
 Start with a consumer's operation and ask which information it can use
 before execution, which it gains afterward, and who can authorize the
-invocation. Run the [corridor review](../examples/progressive_resolution.py)
-and [partial transpose](../examples/partial_transpose.py) to see two
-different answers.
+invocation. Run the [corridor review](../examples/progressive_resolution.py),
+[partial transpose](../examples/partial_transpose.py) and
+[partial projection](../examples/partial_projection.py) to compare the
+information each operation needs.
 
 ## Keep the function about its input and output
 
@@ -31,6 +32,7 @@ such as a solver's termination reason.
 | Choose the threshold before finding the source | Use `bind` twice. The application decides where the source comes from and when to supply it. |
 | Reuse a named source with provenance and record the invocation | Register the source value and its observation. Register the screen with its effects and its preservation rule. Compose with `ref` and run with a record hook. |
 | Derive transpose dimensions while the matrix is absent | Call `transposed_shape` on CUE information. It takes the input dimensions as information. Native transposition takes the matrix when it arrives. |
+| Check a table projection while rows are absent | Pass the available and requested columns to the [projection's information relation](../examples/partial_projection.py). Ask CUE about the known shape before loading the data. |
 
 The screen registration uses `subject="projects"` and
 `preserves=("source", "digest")`. The earlier version supplied a
@@ -46,11 +48,17 @@ mapping. One CUE expression describes that mapping when either dimension
 is still open. The same function derives the completed output shape after
 the input shape is observed. The native transpose runs separately.
 
+The projection also checks the request against the observed header.
+The CUE list constraint checks each requested name while preserving the
+requested order. The projected width comes from that list. The row
+count stays open because the header carries no count. Keep the normal
+value-side column check when the operation runs on a frame.
+
 The caller still chooses which independent work to run, when facts arrive,
-and which record or source observation belongs to a review. These two
+and which record or source observation belongs to a review. These
 examples leave those choices visible in ordinary code. Consider an
 extraction when another consumer repeats the same decisions or
-translation. Both examples use the existing Core API.
+translation. The examples use the existing Core API.
 
 The [core reference](core.md) defines the contracts. The
 [development guide](development.md) covers checks and release authority.
