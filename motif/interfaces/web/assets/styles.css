@@ -37,6 +37,20 @@
   }
   .motif-collection-category:hover { color: var(--mantine-color-text); }
   .motif-collection-count { margin-inline-start: auto; font-weight: 400; }
+  .motif-collection-row-with-actions {
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center;
+  }
+  .motif-collection-openable { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .motif-collection-cue { grid-column: 3; grid-row: 1; color: var(--mantine-color-dimmed); }
+  .motif-collection-glyph { display: inline-flex; vertical-align: middle; margin-inline-end: 0.4em; }
+  .motif-collection-fold {
+    border: 0; background: none; color: inherit; cursor: pointer;
+    font: inherit; text-align: start; padding: var(--mantine-spacing-xs);
+  }
+  .motif-collection-inventory[hidden] { display: none; }
+  .motif-collection :is(.motif-collection-item, .motif-collection-category, .motif-collection-fold, .motif-collection-menu):focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled); outline-offset: -2px;
+  }
 
   /* Layout only: how labels and values read is the application's. */
   .motif-facts { display: flex; flex-wrap: wrap; gap: var(--mantine-spacing-sm) var(--mantine-spacing-lg); }

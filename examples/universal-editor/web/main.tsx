@@ -28,7 +28,7 @@ function hostFor({ id, render, context }: Listed): EditorHost {
 
 function Page() {
   const [documents, setDocuments] = useState<Listed[]>([]);
-  const [id, setId] = useState(new URLSearchParams(location.search).get("id") ?? "sample-plan");
+  const id = new URLSearchParams(location.search).get("id") ?? "sample-plan";
   useEffect(() => { get("/api/documents").then(setDocuments); }, []);
   const listed = documents.find(d => d.id === id);
   const host = useMemo(() => listed && hostFor(listed), [listed]);
@@ -40,8 +40,13 @@ function Page() {
           <Box component="img" src={`${identity}motif-logo.svg`} alt="Motif"
             display="block" w={{ base: 24, sm: "100%" }} h="auto" bg="#F6F2E9" />
         </picture>
-        <Collection label="Documents" selected={id} onSelect={setId}
-          items={documents.map(d => ({ key: d.id, title: d.title }))} />
+        <Collection label="Documents" selected={id} collapsible disclosureGlyph="›"
+          items={documents.map(({ id, title }) => ({
+            key: id,
+            title,
+            href: `?id=${encodeURIComponent(id)}`,
+            actions: [{ label: "Inspect source", href: `/api/load?id=${encodeURIComponent(id)}` }],
+          }))} />
       </Paper>
       <div style={{ flex: 1, minWidth: 0 }}>{host && <UniversalEditor key={id} host={host} />}</div>
     </Group>

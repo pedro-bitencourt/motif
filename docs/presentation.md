@@ -77,6 +77,24 @@ General patterns (browse, inspect, edit, compare) belong in Motif once two
 pages compose the same pieces the same way. Domain patterns (review a
 measurement, build a release) stay in their application.
 
+## Inventory interactions
+
+Collection can give openable rows a caller-chosen cue and a separate
+menu of secondary links or callbacks. Only the caller supplies those
+actions. A glyph decorates the visible row title and does not convey
+authorization. Use the existing application identity for color and type.
+
+Set `collapsible` when an inventory should fold as a whole. The fold
+preference is separate from any category's fold preference. Folding
+hides the inventory while the caller keeps the selected item and its
+detail visible. Give each independently folded inventory a storage key
+or a distinct label.
+
+The [editor example](../examples/universal-editor/web/main.tsx) applies
+this to the real document list. Its rows change the URL and the separate
+menu opens the existing source response. Run the backend and web
+commands in the [interface guide](interfaces.md) to try it.
+
 ## Identity composition
 
 Applications with their own renderer can import the dependency-free
@@ -98,3 +116,19 @@ const resolved = composeIdentity(identities, specialization);
 
 Groups inherit properties omitted from the specialization. Composition
 leaves the original catalog unchanged and throws for an unknown key.
+
+## Resolving visual roles
+
+Run `uv run --locked python -m examples.presentation_roles` to see
+an application-supplied glyph catalog, role mappings and a palette
+compose through `Information`. The example resolves a glyph key, a
+label and a color in Python and CUE, ready for a renderer to realize.
+The caller can change the catalog, role mapping or palette separately.
+The example's palette override uses CUE defaults for omitted values.
+
+The example treats the objective statement and criterion as
+specification inputs. Achievement uses independent evidence. Resolving
+an objective's specification leaves unknown achievement open.
+Conflicting evidence remains visible in the affected dimension. The
+application supplies what establishes achievement and retains the
+authority to decide which actions can be invoked.

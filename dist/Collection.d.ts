@@ -1,4 +1,14 @@
 import { type ReactNode } from "react";
+export type CollectionAction = {
+    label: string;
+    glyph?: ReactNode;
+} & ({
+    href: string;
+    onSelect?: never;
+} | {
+    href?: never;
+    onSelect: () => void;
+});
 export type CollectionItem = {
     key: string;
     title: string;
@@ -12,6 +22,10 @@ export type CollectionItem = {
     /** Something about this item needs attention. */
     flagged?: boolean;
     href?: string;
+    /** An already-resolved, decorative glyph. The title names the row. */
+    glyph?: ReactNode;
+    /** Secondary actions supplied by the caller. */
+    actions?: readonly CollectionAction[];
     /** Data attributes for the item's element, e.g. a marker tooling looks for. */
     data?: Record<`data-${string}`, string | boolean | undefined>;
 };
@@ -27,5 +41,11 @@ export type CollectionProps = {
     /** Where folded sections are remembered; defaults to one key per label. */
     storageKey?: string;
     className?: string;
+    /** Fold the inventory independently of its caller's selection. */
+    collapsible?: boolean;
+    /** An optional decorative cue for rows that open or select something. */
+    disclosureGlyph?: ReactNode;
+    /** A decorative replacement for the ordinary ellipsis affordance. */
+    menuGlyph?: ReactNode;
 };
-export declare function Collection({ items, selected, onSelect, label, empty, searchable, storageKey, className, }: CollectionProps): import("react").JSX.Element;
+export declare function Collection({ items, selected, onSelect, label, empty, searchable, storageKey, className, collapsible, disclosureGlyph, menuGlyph, }: CollectionProps): import("react").JSX.Element;

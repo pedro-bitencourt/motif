@@ -23,6 +23,7 @@ uv run --locked python -m examples.progressive_resolution
 uv run --locked python -m examples.partial_transpose
 uv run --locked python -m examples.partial_projection
 uv run --locked python -m examples.area_context
+uv run --locked python -m examples.presentation_roles
 
 step "example host"
 (cd examples/universal-editor && uv run --project ../.. python -c "import server; [server.load(i) for i in server.DOCUMENTS]")
