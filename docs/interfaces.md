@@ -13,6 +13,22 @@ Motif, the application, is not part of this repository yet.
 | `vendor <module>` | Copies the CUE library into `<module>/cue.mod/pkg/github.com/pedro-bitencourt/motif` ([library.md](library.md)) |
 | `evaluator path \| check \| build` | Finds, fetches or builds core's CUE evaluator ([core.md](core.md)) |
 
+## Application terminal menu
+
+`motif.interfaces.terminal.menu(title, *, open_app, development, additional=())`
+shows **Open** and **Development tools** first. An application supplies
+its Open callback and ordered pairs of labels and zero-argument callbacks
+for development and any additional choices. The selected callback runs
+under the application's existing authority. Enter a number to select a
+choice, or `q` to go back or quit.
+
+The [Python integration example](../examples/terminal_menu.py) shows how
+to offer the menu for an interactive invocation with no arguments while
+passing explicit arguments and non-interactive calls to the existing
+parser. Run it in a terminal with
+`uv run --locked python -m examples.terminal_menu`. The example uses
+the [shared checkout diagnostic](development.md#checkout-diagnostic).
+
 ## The web realization
 
 `motif/interfaces/web/` holds React components on Mantine, built into the

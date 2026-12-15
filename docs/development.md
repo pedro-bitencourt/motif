@@ -20,6 +20,14 @@ it runs, in order.
 
 There is no line budget: size is a diagnostic, not a target.
 
+## Checkout diagnostic
+
+`motif.development.checkout_status(checkout)` returns the full Git
+revision and a Boolean for a clean working tree, including untracked
+files in the status check. It runs read-only Git queries with optional
+index writes disabled. Applications supply the checkout path, handle Git
+errors, and present their package version and release channel.
+
 ## Changing things
 
 The table says what to do after each kind of change.
